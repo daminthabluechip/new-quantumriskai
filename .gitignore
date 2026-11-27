@@ -1,0 +1,38 @@
+# --- Secrets and local configuration ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+**/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Node / frontend ---
+**/node_modules/
+**/dist/
+*.tsbuildinfo
+.vite/
+
+# --- Local run outputs and uploads ---
+var/
+
+# --- Restricted benchmark data (Fair Data Use Agreement) ---
+benchmarks/adb/**
+!benchmarks/adb/README.md
+
+# --- Confidential documents (commit only with explicit approval) ---
+*.pdf
+
+# --- Editors / OS ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+.DS_Store
+

@@ -1,0 +1,24 @@
+[project]
+name = "quantumrisk"
+version = "0.1.0"
+description = "QuantumRisk AI mathematical engine (standalone; no web or database code)"
+requires-python = ">=3.12"
+# Only runtime dependency. Verified with numpy 2.5.5 on Python 3.13.7 (Windows).
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets the tests import quantumrisk from src/ without installing the package.
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+markers = ["slow: long-running statistical tests (none exist in E1)"]

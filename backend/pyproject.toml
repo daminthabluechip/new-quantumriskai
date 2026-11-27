@@ -1,0 +1,15 @@
+[project]
+name = "quantumrisk-backend"
+version = "0.1.0"
+description = "QuantumRisk AI backend API (foundation)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+# Starlette suggests replacing httpx with "httpx2" for its TestClient. Not adopted
+# until that package is vetted; see README "Known issues".
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]

@@ -1,0 +1,8 @@
+# Runtime dependencies (pinned versions verified on Windows, Python 3.13.7).
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.1
