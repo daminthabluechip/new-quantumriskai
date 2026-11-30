@@ -456,4 +456,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E7 update (30 November 2026):** E7 is implemented in `models/term_state/joint_losses.py` and `engines/classical/`, for additive, candidate, synthetic models, and approved. It is not an ADB reproduction. Two points must be decided before E8: see the [E7 plan](e7-exact-engine-implementation-plan.md) §5.
 
+**E8 update (1 December 2026):** E8 (plain Monte Carlo) is implemented in `engines/classical/` and approved. It was built **without** deciding either point: it reports no accuracy figures and does not define a query. Both must be settled before methods are compared. Its statistical limits (MI-48) are the proposed ones and are not approved. See the [E8 plan](e8-monte-carlo-implementation-plan.md).
+
 D2 is settled only for this folder name; its other layout changes remain open.

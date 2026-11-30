@@ -20,7 +20,7 @@ from quantumrisk.core.errors import (
     SeedReuseError,
     UnitMismatchError,
 )
-from quantumrisk.core.interfaces import ProbabilityModel
+from quantumrisk.core.interfaces import Estimator, ProbabilityModel
 from quantumrisk.core.money import Money, MoneyUnit, exact_sum, money_counts
 from quantumrisk.core.pmf import DiscretePMF, JointPMF
 from quantumrisk.core.quantities import Duration, Probability, Rate
@@ -38,6 +38,7 @@ __all__ = [
     "DiscretePMF",
     "Duration",
     "EngineValidationError",
+    "Estimator",
     "EvaluationLimit",
     "JointPMF",
     "Money",

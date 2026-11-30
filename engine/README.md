@@ -13,7 +13,8 @@ A standalone Python package. It imports the standard library, NumPy and, in `ana
 | **E5** | **Candidate** standard hazard tools: Poisson counts, severity bins, compound Poisson, capped convolution. **Not confirmed as the ADB model** | **Implemented** |
 | **E6** | **Candidate** common-shock tools for event **counts**: joint distribution, feasibility, marginal checks. **Not confirmed as the ADB model** | **Implemented** |
 | **E7** | Additive joint term state and exact engine for **candidate, synthetic** models. **Not an ADB reproduction** | **Implemented** |
-| E8 onwards | Samplers, quantum-inspired engine | Not implemented |
+| **E8** | Plain Monte Carlo for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
+| E9 onwards | Sobol, stratified and importance sampling, quantum-inspired engine | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -54,6 +55,8 @@ engine/
   src/quantumrisk/engines/classical/
     event_payouts.py E7: per-event payouts from severity bins and an additive cover
     exact.py         E7: the five targets, distribution of L, exceedance curve
+    samplers.py      E8: draw bond losses from an event model or a complete table
+    monte_carlo.py   E8: plain Monte Carlo with intervals (needs SciPy)
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
@@ -203,6 +206,50 @@ for row in result.report.results:
 # EXCEEDANCE bounded 0.137673 0.137673
 # STOP_LOSS bounded 1.376734 1.376734
 # BOTH_EXHAUSTED bounded 0.137673 0.137673
+```
+
+## Monte Carlo (E8): rules to know
+
+- An estimate is **never exact**. Read it with its interval, which covers sampling variation only, not whether the model is right.
+- You must name both interval methods. Nothing is switched automatically.
+- A table with missing probability cannot be sampled and is never rescaled. Sample the event model instead; its counts are not cut off.
+- Rare targets need many samples. With no hits the estimate is 0, but the interval still has a width.
+- **What counts as a query is undecided.** Results record samples drawn; do not compare effort between methods yet.
+- Results are **not manifested runs**: no git commit, lock hash, hardware or memory is recorded.
+- Import it by its full name; it needs SciPy.
+
+Details: [E8 plan](../docs/research/e8-monte-carlo-implementation-plan.md). The example uses case A of the worked example, whose exact values are 5.888617 (R1), 0.137673 (R2, R3, R5) and 1.376734 (R4). Output shown for NumPy 2.5.5; another NumPy version may draw different numbers.
+
+```python
+from decimal import Decimal
+from quantumrisk.analytics import Bond, BondPair
+from quantumrisk.analytics.intervals import IntervalMethod
+from quantumrisk.core import DiscretePMF, Duration, Money, MoneyUnit, Rate
+from quantumrisk.engines.classical.monte_carlo import MonteCarloEstimator
+from quantumrisk.engines.classical.samplers import ShockLossSampler
+from quantumrisk.models.dependence import CommonShockModel
+from quantumrisk.models.hazard import EventAmount
+from quantumrisk.models.term_state.joint_losses import SharedEventAmounts, money_quantity
+
+xts, term, ab = MoneyUnit("XTS", Decimal("1")), Duration(1), ("A", "B")   # made up: worked example case A
+model = CommonShockModel.from_components(Rate(0.2, term), Rate(0.3, term), Rate(0.1, term),
+                                         term, "synthetic example", True)
+each = EventAmount(DiscretePMF([10], [1.0]), money_quantity(xts), "synthetic example", True)
+sampler = ShockLossSampler(model, ab, each, each, SharedEventAmounts.same_payout(each, ab),
+                           (Money(10, xts), Money(10, xts)))
+bonds = BondPair(Bond("A", Money(10, xts)), Bond("B", Money(10, xts)))
+
+monte_carlo = MonteCarloEstimator(IntervalMethod.CLOPPER_PEARSON, IntervalMethod.STUDENT_T_IID)
+result = monte_carlo.estimate(sampler, bonds, Money(10, xts), samples=100_000,
+                              root_seed=1, replicate=0, problem_id="synthetic-example")
+for row in result.targets:
+    print(row.target.name, round(row.estimate, 4),
+          round(row.interval.ci_lower, 4), round(row.interval.ci_upper, 4))
+# EXPECTED_LOSS 5.8845 5.8399 5.9291
+# JOINT_ATTACHMENT 0.1379 0.1358 0.1401
+# EXCEEDANCE 0.1379 0.1358 0.1401
+# STOP_LOSS 1.3791 1.3577 1.4005
+# BOTH_EXHAUSTED 0.1379 0.1358 0.1401
 ```
 
 ## Running the tests (Windows)
