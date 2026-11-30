@@ -452,4 +452,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E5 update (30 November 2026):** E5 is implemented in `models/hazard/` and `models/term_state/`, following the approved project structure (not the separate `hazard/` folder proposed in §2.2). It is approved and remains **candidate** mathematics. See the [E5 plan](e5-hazard-implementation-plan.md).
 
+**E6 update (30 November 2026):** E6 is implemented in `models/dependence/`, for event **counts** only, and approved. F-D5 (joint capped totals) and severity within a shared event move to E7, with the joint term state. See the [E6 plan](e6-dependence-implementation-plan.md).
+
 D2 is settled only for this folder name; its other layout changes remain open.

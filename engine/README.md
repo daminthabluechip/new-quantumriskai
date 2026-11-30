@@ -11,7 +11,8 @@ A standalone Python package. It imports the standard library, NumPy and, in `ana
 | **E3** | Confidence intervals, repeated-run variability, and error and coverage against an exact reference | **Implemented** |
 | **E4** | Generic step payouts, accumulation rules, sub-limits, bond and portfolio totals. **No ADB payout terms** | **Implemented** |
 | **E5** | **Candidate** standard hazard tools: Poisson counts, severity bins, compound Poisson, capped convolution. **Not confirmed as the ADB model** | **Implemented** |
-| E6 onwards | Dependence, joint term states, exact engine, samplers | Not implemented |
+| **E6** | **Candidate** common-shock tools for event **counts**: joint distribution, feasibility, marginal checks. **Not confirmed as the ADB model** | **Implemented** |
+| E7 onwards | Joint term states, exact engine, samplers | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -47,6 +48,7 @@ engine/
     portfolio.py     L1, L2 and L per outcome
   src/quantumrisk/models/
     hazard/          E5: poisson.py, exceedance.py, compound.py (candidate tools)
+    dependence/      E6: common_shock.py, joint.py, thinning.py (candidate tools)
     term_state/      E5: capped convolution only; joint term states are not built
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
@@ -134,6 +136,29 @@ n_max = smallest_count_limit(frequency.mean_count, 1e-12)   # you choose the tol
 total = compound_poisson_direct(frequency, each, n_max, cap=4)
 print(total.distribution.support.tolist(), total.model_status, total.synthetic)
 # [0, 1, 2, 3, 4] candidate True
+```
+
+## Common shocks (E6): rules to know
+
+- **Candidate only**, and about event **counts**, not losses. Joint totals of amounts are not built yet.
+- Say which rates you have: `from_components` takes own rates that **exclude** shared events; `from_marginals` takes country totals that **include** them.
+- An infeasible shared rate is rejected, never reduced.
+- `without_shared_events` is **not** the ADB "independent" scenario, which is undefined.
+
+Details: [E6 plan](../docs/research/e6-dependence-implementation-plan.md).
+
+```python
+from quantumrisk.core import Duration, Rate
+from quantumrisk.models.dependence import CommonShockModel, joint_counts, without_shared_events
+
+year = Duration(1)                                       # made-up rates
+model = CommonShockModel.from_marginals(Rate(0.3, year), Rate(0.4, year), Rate(0.1, year),
+                                        Duration(3), "synthetic example", True)
+for name, each in (("shared", model), ("independent", without_shared_events(model))):
+    table = joint_counts(each, ("A", "B"), 15, 15).joint.probabilities
+    print(name, round(float(table[1:, 1:].sum()), 4))    # P(both countries have an event)
+# shared 0.4575
+# independent 0.4147
 ```
 
 ## Running the tests (Windows)

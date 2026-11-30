@@ -13,7 +13,9 @@ FILES = sorted(MODELS_ROOT.rglob("*.py"))
 
 def test_only_the_planned_modules_exist() -> None:
     assert [p.relative_to(MODELS_ROOT).as_posix() for p in FILES] == [
-        "__init__.py", "hazard/__init__.py", "hazard/compound.py", "hazard/exceedance.py", "hazard/poisson.py",
+        "__init__.py",
+        "dependence/__init__.py", "dependence/common_shock.py", "dependence/joint.py", "dependence/thinning.py",
+        "hazard/__init__.py", "hazard/compound.py", "hazard/exceedance.py", "hazard/poisson.py",
         "term_state/__init__.py", "term_state/convolution.py",
     ]
 
