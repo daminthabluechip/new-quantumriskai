@@ -1,8 +1,15 @@
-"""E2 risk analytics: the five risk targets of the specification (section 4).
+"""Risk analytics.
 
-Provides evaluation on a finite joint loss distribution (with bounds for
-incomplete distributions) and per-outcome target values. It does not average
-samples, compute confidence intervals, or contain any ADB benchmark value.
+Importing this package gives E2: the five risk targets of the specification
+(section 4), evaluated on a finite joint loss distribution (with bounds for
+incomplete distributions) and per outcome. E2 does not average samples.
+
+E3 is imported explicitly and needs SciPy:
+``quantumrisk.analytics.intervals`` (confidence intervals; may average values the
+caller declares independent) and ``quantumrisk.analytics.accuracy`` (error and
+coverage against an exact reference). It is deliberately not imported here.
+
+No ADB benchmark value is contained anywhere in this package.
 """
 
 from quantumrisk.analytics.expectation import (
@@ -11,6 +18,7 @@ from quantumrisk.analytics.expectation import (
     exceedance,
     expected_loss,
     joint_attachment,
+    largest_feasible_value,
     stop_loss,
 )
 from quantumrisk.analytics.inputs import Bond, BondPair, LossDistribution, LossOutcomes
@@ -45,5 +53,6 @@ __all__ = [
     "exceedance",
     "expected_loss",
     "joint_attachment",
+    "largest_feasible_value",
     "stop_loss",
 ]

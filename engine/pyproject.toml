@@ -3,8 +3,11 @@ name = "quantumrisk"
 version = "0.1.0"
 description = "QuantumRisk AI mathematical engine (standalone; no web or database code)"
 requires-python = ">=3.12"
-# Only runtime dependency. Verified with numpy 2.5.5 on Python 3.13.7 (Windows).
-dependencies = ["numpy>=2.0"]
+# Runtime dependencies, verified with numpy 2.5.5 and scipy 1.18.1 on Python 3.13.7 (Windows).
+# SciPy is used only by quantumrisk/analytics/intervals.py (scipy.special: Beta and
+# Student-t quantiles, which neither the standard library nor NumPy provides).
+# 1.18.1 is the only SciPy version tested, so it is the minimum.
+dependencies = ["numpy>=2.0", "scipy>=1.18.1"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | **Proposed. Not approved. No E3 code or tests exist** |
-| Date | 27 November 2026; **revised 30 November 2026** (see the revision note below) |
-| Depends on | E1 (engine core), E2 (risk targets). See the prerequisites in §0 |
+| Status | **Approved 30 November 2026** (revision 3). Implementation record in §16 |
+| Date | 27 November 2026; revised 30 November 2026 |
+| Depends on | E1 (engine core), E2 (risk targets, including the H1 fix). Both are committed in `495faa9` |
 | Test plan | [../testing/e3-uncertainty-test-plan.md](../testing/e3-uncertainty-test-plan.md) |
 | Inputs reviewed | `PROJECT_SPECIFICATION.pdf` (concept v1.0); all documents in `docs/research/` and `docs/testing/`; all source in `engine/src/quantumrisk/core/` and `analytics/`. The engine integrity tests were checked by search at their relevant lines |
 
@@ -20,12 +20,30 @@
 | V6 | The engine test plan (C10) expects tests of **one-sided** zero-hit bounds, which conflicts with E3-4 | §12, decision E3-4 |
 | V7 | Interval containment must be stated as inclusive; mean intervals should be cross-checked by replicates (mathematical requirements §9.1) | §6.4, §9 |
 
+**Revision 3 (approval, 30 November 2026).** Where revision 3 differs from V1 to V7, revision 3 applies:
+- **R1 fix:** an exact reference is built **only** from the original loss distribution, the bonds and `T`. E3 runs E2 itself. Ready-made reports, ready-made results and typed-in reference values are **removed** (this replaces V3).
+- **Only a final reference may be used.** If E2 marks the freshly computed result bounded or not computed, no accuracy measure is produced. The bounded-range measures of earlier revisions are removed (§9).
+- **The estimand carries the bonds.** Its unit and feasible maximum are derived from them through E2, never typed in (§4.1).
+- **H1 is fixed** (§0).
+- **MI-48 is approved** for the one seeded test.
+
 ## Approved decisions
 
 | ID | Decision |
 |---|---|
 | A1 | Default confidence level: **95% two-sided**, configurable, **recorded with every result** |
 | A2 | E3 lives in **`analytics/`**, following the approved [project structure](../architecture/project-structure.md). This replaces the `uncertainty/` folder named in the [engine plan](engine-implementation-plan.md) §2.2 |
+| E3-1, E3-2 | The six methods, without empirical Bernstein. Clopper–Pearson is the preferred method for probabilities |
+| E3-3 | Student-t for means |
+| E3-4 | Two-sided intervals only. The engine test plan (C10) is amended to match |
+| E3-5 to E3-7 | Unusable cases are "not available"; warn below 10 non-zero values; trim to the feasible range |
+| E3-8 | E3 may average independent values. E2 stays free of averaging, and a test covers where averaging is allowed |
+| E3-9, E3-10 | SciPy is a declared engine dependency; only the planned changes to the E1 and E2 integrity tests |
+| E3-11 | Error and coverage measures are included |
+| E3-12 | E2's largest-feasible-value function becomes public, with unchanged behaviour |
+| E3-13 | The user supplies an identifier covering bonds, contract term and model. E3 checks that it matches. **A match does not prove the identifier is correct** |
+| H1 limit | The E2 rounding limit is accepted and stays documented |
+| MI-48 | At least 1,862 of 2,000 intervals must contain the true value, fixed seed. Neither is changed to make the test pass |
 
 ## Labels
 
@@ -41,12 +59,25 @@
 
 ---
 
-## 0. Prerequisites found while preparing this plan
+## 0. Prerequisites
 
-| ID | Finding | Why it matters to E3 | Proposed action |
-|---|---|---|---|
-| **P1** | **The local repository holds no E2 commit.** `aa439c1` (E1) is the only commit in any ref, and the E2 files are still uncommitted (checked 27 November, including stashes and worktrees, and again on 30 November) | E3 changes would mix with uncommitted E2 work, and E2 could not be reviewed or reverted on its own | Commit E2, or say where it was committed, before E3 implementation. Nothing was committed while writing this plan |
-| **P2** | **Review finding H1 is not fixed.** E2 accepts a distribution with a loosened sum tolerance (up to 0.001). With `omitted_mass = 0`, missing probability is then reported as `EVALUATED` | E3's accuracy measures treat an `EVALUATED` E2 result as an exact reference. A wrong "exact" reference would corrupt error, bias, RMSE and coverage | Fix H1 first (make `LossDistribution` reject tolerances looser than 1e-12), with approval |
+| ID | Prerequisite | State |
+|---|---|---|
+| P1 | E2 committed | **Done**: `495faa9` |
+| P2 | H1 fixed | **Done**: in `495faa9` (E2 plan §14.4) |
+
+### 0.1 How E2 treats missing probability since the H1 fix
+
+- E2 sums the listed probabilities. Let `gap = 1 − sum`.
+- **Any probability the table does not list is missing, whether or not `omitted_mass` declares it.** The result is `EVALUATED` only if `omitted_mass = 0` **and** `gap ≤ 4` machine epsilons (about 8.9 × 10⁻¹⁶), or if the missing mass cannot change the target (R3 and R4 with `T ≥ P1 + P2`). Otherwise it is `BOUNDED`.
+- The allowance is fixed and does not follow the `JointPMF` sum tolerance. Tables listing more than `1 + 1e-12` are rejected.
+- **Accepted limit:** an undeclared gap within the allowance cannot be told apart from float64 rounding. So "final" is trustworthy for targets of about 10⁻¹⁵ or smaller only if the table really is complete.
+
+**Consequence for E3:** more distributions give `BOUNDED` results than before, and **a bounded result is never used as a reference** (§9). A future exact engine that truncates event counts (E5 to E7) will normally produce bounded results. For those, E3 will report accuracy as not available. How to measure accuracy against truncated references must be decided then.
+
+### 0.2 R1: still open outside E3
+
+E2's `MetricResult` and `MetricsReport` accept hand-altered states, for example a bounded result relabelled as final. E2 itself does not produce them. **E3 is protected** because it accepts only inputs and runs E2 itself. **R1 stays open for every other consumer of E2 results and must be resolved before backend integration.**
 
 ---
 
@@ -115,7 +146,7 @@ A future sampler might draw from a truncated model, so that it estimates `θ_rep
 | An estimator result combining estimate, interval and cost | | ✔ |
 | Coverage studies of real samplers | | ✔ (using E3's coverage measure) |
 | Intervals for differences between paired runs (common random numbers) | | ✔ |
-| Reference values | Passed in by the caller; **never imported** | |
+| Reference problems (distribution, bonds, `T`) | Passed in by the caller; E3 runs E2 itself. Reference values are **never typed in or imported** | |
 
 E3 uses **no random numbers**. All its functions are pure.
 
@@ -138,10 +169,10 @@ These are exactly the two files the approved project structure lists for this pu
 | Type | Fields | Validation |
 |---|---|---|
 | `BinomialCounts` | `successes`, `trials` | Integers (no floats or booleans); `trials ≥ 1`; `0 ≤ successes ≤ trials ≤ 2⁵³` |
-| `IidSummary` | `count`, `mean`, `sample_variance` (divisor `n−1`; absent if `n = 1`), `nonzero_count`, `minimum`, `maximum` | Built with `from_values(1-D array)`, or directly (for streaming) with consistency checks. Values finite and `≥ 0` |
+| `IidSummary` | `count`, `mean`, `sample_variance` (divisor `n−1`; absent if `n = 1`), `nonzero_count`, `minimum`, `maximum`, `only_zero_or_one` | Built with `from_values(1-D array)`, or directly (for streaming) with consistency checks. Values finite and `≥ 0`. The hash of a result covers this summary, not the raw values |
 | `BoundedCounts` | `nonzero`, `at_bound`, `trials` | `0 ≤ at_bound ≤ nonzero ≤ trials` |
-| `ReplicateEstimates` | `values`, `streams` (one `(root_seed, key)` pair per value), `configuration_hash` | At least 1 value, finite; **`(root_seed, key)` pairs distinct** (V1). The same key under different root seeds is allowed. One configuration hash for all, computed **without** the seed |
-| `Estimand` | `target` (`TargetId`), `unit` (money targets), `maximum`, `threshold`, `problem_id` | Feasible range `[0, maximum]`: 1 for probabilities; for amounts, E2's `s_f` in counts. `threshold` is a `Money`, **required for R3 and R4 and forbidden for the others** (V2). `problem_id` is a hash identifying what is being estimated: bonds, term and model configuration (V3, decision E3-13). E3 compares it but cannot verify it |
+| `ReplicateEstimates` | `values`, `streams` (one `(root_seed, key)` pair per value), `configuration_hashes` (one per value) | At least 1 value, finite; **`(root_seed, key)` pairs distinct** (V1). The same key under different root seeds is allowed. All configuration hashes must be equal; the caller computes them **without** the seed |
+| `Estimand` | `target`, `bonds`, `problem_id`, `threshold` | `threshold` is a `Money`, **required for R3 and R4 and forbidden for the others** (V2). `unit`, `quantity` and the feasible range `[0, maximum]` are **derived**: 1 for probabilities; for amounts, E2's `s_f` in counts. `problem_id` is the user's identifier covering bonds, contract term and model (E3-13). **E3 checks that identifiers match; a match does not prove an identifier is correct** |
 | `observation_bound` `B` | float `> 0` | An upper bound on **each observation**, known before sampling |
 
 **`B` and `maximum` are different.** The estimand lies in `[0, s_f]`. A single observation can be larger: for an importance-sampling term `f·w`, `B = s_f · sup w`.
@@ -163,7 +194,7 @@ These are exactly the two files the approved project structure lists for this pu
 | `method` | `CLOPPER_PEARSON`, `WILSON`, `STUDENT_T_IID`, `STUDENT_T_REPLICATE`, `HOEFFDING`, `BOUNDED_HIT` (and `EMPIRICAL_BERNSTEIN` if E3-1 includes it) |
 | `coverage_basis` | `FINITE_SAMPLE_GUARANTEE` (given the assumptions) or `APPROXIMATE` |
 | `confidence_level`, `sidedness` | As above |
-| `estimate` | The plain mean of the supplied data (`x/n`, the iid mean, or the replicate mean) |
+| `estimate` | The plain mean of the supplied data (`x/n`, the iid mean, or the replicate mean). The bounded-hit method sees only counts, so its estimate is 0 when no value is non-zero, `B` when every value equals `B`, and otherwise absent |
 | `standard_error` | `s/√n` for the iid Student-t method and `s_R/√R` across replicates (V5). `None` for the other methods, whose intervals are not built from a standard error |
 | `ci_lower`, `ci_upper` | `None` when not available |
 | `width` | `ci_upper − ci_lower` (spec §4 "interval width"). Intervals need not be symmetric |
@@ -177,7 +208,9 @@ These are exactly the two files the approved project structure lists for this pu
 
 **Clipping [PROPOSED].** Each interval is intersected with the feasible range of the estimand. This cannot reduce coverage, because the true value lies inside that range [DERIVED]. Clipping is always recorded.
 
-**Never zero width [PROPOSED].** If a method cannot give a meaningful interval, the result is `NOT_AVAILABLE` with a reason. If clipping would leave zero width, the same applies.
+**Never zero width [PROPOSED].** If a method cannot give a meaningful interval, the result is `NOT_AVAILABLE` with a reason. If clipping would leave zero width, the same applies. If E2's largest feasible value `s_f` is 0 (R3 or R4 with `T ≥ P1 + P2`), the target is certainly 0 and no sampling interval is given.
+
+**Student-t and probability estimands.** Data consisting only of 0s and 1s are rejected for a probability estimand, which must use the binomial methods. Other non-negative values, such as weighted terms, are allowed. All-zero data are constant, so the result is not available.
 
 ---
 
@@ -427,21 +460,23 @@ The formulas in §7.3 and §7.4 are recorded for later. **They were not verified
 
 ## 9. Accuracy measures (`accuracy.py`)
 
-**Inputs:** estimates (and intervals) plus a `Reference`, which is one of:
+**Inputs:** estimates or intervals, plus a `ReferenceProblem`.
 
-| Reference | From |
+**`ReferenceProblem` holds inputs only:** the `LossDistribution`, the `BondPair`, the threshold `T` (or none) and the `problem_id`. **It has no value field.** Every accuracy function calls E2's `evaluate_distribution` itself and reads the freshly computed result. No ready-made report, ready-made result or typed-in reference value is accepted (the R1 fix).
+
+| Freshly computed E2 result | Accuracy output |
 |---|---|
-| Point value | An `EVALUATED` result in an E2 `MetricsReport`, or a value supplied by the caller with its source stated |
-| Range `[lo, hi]` | A `BOUNDED` result in a report (truncation bounds) |
-| None | `NOT_COMPUTED`: measures are not available |
+| `EVALUATED` | Computed, using that value |
+| `BOUNDED` | **Not available**, with the reason. No number is derived from the bounds |
+| `NOT_COMPUTED` | **Not available**, with the reason |
 
-**A reference is built from a whole `MetricsReport` plus a target, not from a lone `MetricResult`** (V3). Only the report carries `source`, `synthetic`, `term` and `input_hash`. These are copied into every accuracy output, so the synthetic label cannot be lost [SPEC §13].
+`source`, `synthetic`, `term` and `input_hash` come from the freshly computed report and are copied into every accuracy output [SPEC §13].
 
-**Matching rules.** An estimate is compared with a reference only if they have the same `target`, `unit`, **`threshold`** and **`problem_id`**. Anything else is rejected. This follows the project rule that comparisons refuse mismatched configurations (engine test plan §5; testing strategy §4). The caller states the reference's `problem_id`, because E2 reports do not record the bonds (E3-13).
+**Matching rules.** An estimand is compared with a reference problem only if they have the same **bonds**, **`threshold`** (for R3 and R4) and **`problem_id`**; the target comes from the estimand. Anything else is rejected, following the rule that comparisons refuse mismatched configurations (engine test plan §5; testing strategy §4). The `problem_id` also stands for the term and the model, which E3 cannot check. **Matching identifiers do not prove that either is correct** (E3-13).
 
-**Containment is inclusive:** an interval covers `θ` when `ci_lower ≤ θ ≤ ci_upper`. An `EVALUATED` reference still carries floating-point rounding, which E3 does not enclose.
+**Containment is inclusive:** an interval covers `θ` when `ci_lower ≤ θ ≤ ci_upper`. An `EVALUATED` reference still carries floating-point rounding, which E3 does not enclose, and the H1 rounding limit (§0.1) applies to it.
 
-The reference is **always passed in**. Engine estimators must never import `accuracy.py` or reference values [SPEC §5.4 integrity].
+What this does not prove: that the supplied distribution is a correct model. Engine estimators must never import `accuracy.py` [SPEC §5.4 integrity].
 
 **With a point reference `θ`:**
 
@@ -455,15 +490,7 @@ The reference is **always passed in**. Engine estimators must never import `accu
 
 **The three counts are always reported together.** Unavailable intervals are never dropped silently, and never merged into a single rate (see §6.3).
 
-**With a range reference** (truncation bounds stay separate; the output says "against a bounded reference") [DERIVED]:
-
-| Measure | Result |
-|---|---|
-| Absolute error | Smallest `max(0, lo − θ̂, θ̂ − hi)`; largest `max( abs(θ̂ − lo), abs(θ̂ − hi) )` |
-| Bias | `[mean − hi, mean − lo]` |
-| RMSE | Smallest at `θ` equal to the mean clipped into `[lo, hi]`; largest at an end of the range, because RMSE is convex in `θ` |
-| Coverage | Certainly covers (interval contains `[lo, hi]`), certainly misses (disjoint), or **undetermined** |
-| Relative error | Absent unless `lo = hi` |
+A coverage set must share one estimand, one method and one confidence level. The coverage-rate interval uses Clopper–Pearson at its own recorded level.
 
 ---
 
@@ -490,7 +517,9 @@ E3 cannot pass the current integrity tests. Each change below is deliberately na
 | `test_engine_imports_in_a_clean_interpreter_without_fastapi` (46) | Unaffected: it imports only the core | None |
 | Randomness and benchmark-amount tests | Unaffected | None |
 
-**Proof that nothing was weakened:** after the change, plant `import scipy` in a core file and in an E2 file (in a scratch copy) and confirm both tests fail.
+**Where averaging is allowed (E3-8).** The existing E2 guard reads only public names. A **new** test, in the new E3 integrity file, checks that the E2 modules (`inputs`, `targets`, `results`, `expectation`) call no averaging or variance function, do not import `intervals` or `accuracy`, and that per-outcome values keep one entry per outcome. It also checks that averaging calls appear only in `intervals.py` and `accuracy.py`.
+
+**Proof that nothing was weakened:** after the change, plant `import scipy` in a core file and in an E2 file, and an averaging call in an E2 file, and confirm the tests fail.
 
 ---
 
@@ -499,14 +528,13 @@ E3 cannot pass the current integrity tests. Each change below is deliberately na
 | On | Use |
 |---|---|
 | E1 `core` | Validation helpers, errors, `MoneyUnit`, `config_hash`; `SeedManager` in tests only |
-| E2 `analytics` | `TargetId`, `QuantityKind`; `MetricsReport` as the source of references in `accuracy.py`; the largest feasible value `s_f`, currently private (E3-12) |
-| P1, P2 (§0) | Commit E2; fix H1 |
+| E2 `analytics` | `TargetId`, `QuantityKind`, `BondPair`, `LossDistribution`; `evaluate_distribution`, which `accuracy.py` runs itself; `largest_feasible_value`, made public under E3-12 |
 | MI-41 | Level decided (A1). Replicate count is not needed until the sampling stages |
 | MI-42 (query definition) | Not needed: E3 counts no evaluations |
 | MI-26 (threshold) | Not needed: E3 works on whatever target values it is given |
 | MI-31, W3 (tolerances) | E3 sets no acceptance tolerance. Its test tolerances are internal |
 | W2 | Not affected |
-| MI-48 (statistical test limits) | Needed for the single seeded test (test plan §12) |
+| MI-48 (statistical test limits) | **Approved** for the single seeded test (test plan §12). Limits for later sampling stages remain open |
 | D4 (Hypothesis) | Not needed |
 
 ### 11.1 Packages
@@ -525,9 +553,9 @@ E3 cannot pass the current integrity tests. Each change below is deliberately na
 
 ## 12. Decisions
 
-### 12.1 To settle before implementation
+### 12.1 Decisions as proposed (all settled on 30 November 2026; the approved form is in "Approved decisions" above)
 
-| ID | Decision | Recommendation |
+| ID | Decision | Recommendation at the time |
 |---|---|---|
 | **P1** | Commit E2, or locate the commit | Commit before E3 |
 | **P2** | Fix H1 first | Yes |
@@ -583,9 +611,9 @@ These were throwaway calculations run from standard input. They are **not** proj
 
 ---
 
-## 15. Implementation steps, after approval
+## 15. Implementation steps
 
-1. P1 and P2.
+1. M1 tests for E2's report labels (tests only).
 2. Integrity-test changes (§10), with the negative check.
 3. Input types, `ConfidenceInterval` and level validation.
 4. Clopper–Pearson and Wilson, with exact coverage tests.
@@ -595,3 +623,23 @@ These were throwaway calculations run from standard input. They are **not** proj
 8. Documentation, full test run, **stop for review**. The sampling stages are not started. The package descriptions in `quantumrisk/__init__.py` and `analytics/__init__.py` say uncertainty is not implemented or not computed, and must be updated. Under E3-12, step 3 also exposes `s_f`.
 
 **No ADB values are used anywhere in E3. The backend is not connected.**
+
+## 16. Implementation record (30 November 2026)
+
+**E3 is implemented and was approved on 30 November 2026.**
+
+| Planned | Implemented |
+|---|---|
+| Interval types and the six methods | `engine/src/quantumrisk/analytics/intervals.py` |
+| Errors and coverage against an exact reference (R1 fix, §9) | `engine/src/quantumrisk/analytics/accuracy.py` |
+| E3-12: public `s_f` | `largest_feasible_value` in `expectation.py`. Behaviour unchanged. For R3 and R4 the threshold must be passed; the value returned without it is not meaningful |
+| SciPy dependency | `scipy>=1.18.1` declared in `engine/pyproject.toml`. Only 1.18.1 was tested. The backend already pins it; nothing was installed |
+| M1 tests | Added to the E2 tests; E2 behaviour unchanged |
+| Edits to existing integrity tests | Only those in §10: the approved file list, one SciPy exception in the E2 test and one in the E1 test |
+
+**Notes on the code:**
+- `wilson_limits` computes the lower limit from the product of the two roots, to avoid loss of precision. It is the same formula.
+- `Estimand` takes the bonds, so the unit and feasible range cannot be typed in.
+- The check for where averaging is allowed reads the source. It finds calls to named mean and spread functions, and divisions by `len(...)`, `.size`, `.count`, `.trials` or a variable named `count`, `runs` or `trials`. Averaging written another way (for example multiplying by `1/n`) would not be found.
+
+Test results, planted bugs and open items: [test plan §17](../testing/e3-uncertainty-test-plan.md).

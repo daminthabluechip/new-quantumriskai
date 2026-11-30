@@ -139,8 +139,15 @@ def _apply_limit(value: float, limit: float, slack: float) -> float:
     raise EngineValidationError("result", f"value {value!r} exceeds its limit {limit!r} beyond rounding")
 
 
-def _largest_feasible_value(target: TargetId, bonds: BondPair, threshold: int | None) -> int:
-    """s_f: the largest f over all outcomes with 0 <= L_i <= P_i."""
+def largest_feasible_value(target: TargetId, bonds: BondPair, threshold: int | None) -> int:
+    """s_f: the largest f over all outcomes with 0 <= L_i <= P_i.
+
+    Amounts are in money counts; probability targets give 1, or 0 for R3 when no
+    feasible outcome exceeds T. ``threshold`` is T in counts, already validated.
+
+    Precondition: for R3 and R4 pass the threshold. With ``None`` for those two
+    targets the return value (1) is not meaningful.
+    """
     maximum = bonds.max_loss_counts
     if target is TargetId.EXPECTED_LOSS:
         return maximum
@@ -174,7 +181,7 @@ def _evaluate_target(
     else:
         represented = math.fsum(prepared.probabilities[values].tolist())
 
-    largest = _largest_feasible_value(target, bonds, counts)
+    largest = largest_feasible_value(target, bonds, counts)
     limit = float(largest) if is_amount else 1.0
     slack = (_MAX_EXCESS + _ROUNDING_SLACK) * (limit if is_amount else 1.0)
     lower = _apply_limit(represented, limit, slack)

@@ -166,7 +166,7 @@ Each component has three kinds of test:
 | Kind | Tests |
 |---|---|
 | Unit | Wilson and Clopper–Pearson handle `x = 0` and `x = n`; binomial intervals refuse weighted input; confidence level recorded |
-| Numerical | Wilson and Clopper–Pearson match `scipy.stats.binomtest(x, n).proportion_ci(method="wilson" / "exact")` to 1e-12 over a grid of `(x, n)`; zero-hit bounds match F-U5 for both one-sided and two-sided cases; Student-t intervals match `scipy.stats.t` |
+| Numerical | Wilson and Clopper–Pearson match `scipy.stats.binomtest(x, n).proportion_ci(method="wilson" / "exact")` to 1e-12 over a grid of `(x, n)`; zero-hit bounds match the **two-sided** form of F-U5 (amended 30 November 2026, E3-4: intervals are two-sided only); Student-t intervals match `scipy.stats.t`. Detail: [e3-uncertainty-test-plan.md](e3-uncertainty-test-plan.md) |
 | Statistical | Coverage tests under §2 rules |
 | Accuracy measures | Bias, RMSE and relative error match hand calculations; relative error is reported as undefined when the reference is 0 |
 

@@ -1,6 +1,6 @@
 # quantumrisk: QuantumRisk AI mathematical engine
 
-A standalone Python package. It imports only the standard library and NumPy, and never imports web, database or backend code.
+A standalone Python package. It imports the standard library, NumPy and, in `analytics/intervals.py` only, `scipy.special`. It never imports web, database or backend code.
 
 ## Status
 
@@ -8,7 +8,8 @@ A standalone Python package. It imports only the standard library and NumPy, and
 |---|---|---|
 | **E1** | Engine core: money, probability types, PMFs, state spaces, seeded random streams, evaluation counters, configuration hashing | **Implemented** |
 | **E2** | The five risk targets on a finite joint loss distribution (with bounds for incomplete distributions) and per outcome | **Implemented** |
-| E3 onwards | Intervals, payout, hazard, dependence, exact engine, samplers | Not implemented |
+| **E3** | Confidence intervals, repeated-run variability, and error and coverage against an exact reference | **Implemented** |
+| E4 onwards | Payout, hazard, dependence, exact engine, samplers | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -34,11 +35,13 @@ engine/
     targets.py       R1-R5 definitions and per-outcome values
     results.py       ResultStatus, MetricResult, MetricsReport
     expectation.py   evaluation on a finite distribution, with bounds
+    intervals.py     E3: two-sided confidence intervals (needs SciPy)
+    accuracy.py      E3: errors and coverage against a freshly computed exact reference
   tests/
-    unit/ numerical/ reproducibility/ integrity/ fixtures/
+    unit/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
 
-Design decisions are recorded in [ADR 0001](../docs/architecture/adr/0001-engine-core.md) (core) and the [E2 plan](../docs/research/e2-risk-metrics-implementation-plan.md) (risk targets).
+Design decisions are recorded in [ADR 0001](../docs/architecture/adr/0001-engine-core.md) (core) the [E2 plan](../docs/research/e2-risk-metrics-implementation-plan.md) (risk targets) and the [E3 plan](../docs/research/e3-uncertainty-implementation-plan.md) (uncertainty).
 
 ## Risk targets (E2): rules to know
 
@@ -48,7 +51,19 @@ Design decisions are recorded in [ADR 0001](../docs/architecture/adr/0001-engine
 - For incomplete distributions you get lower and upper bounds, **not** a single value, and probabilities are never rescaled. The bounds are not confidence intervals.
 - **Any probability the table does not list counts as missing, even if `omitted_mass` is 0.** Only a shortfall of at most 4 machine epsilons is treated as float rounding, whatever sum tolerance the table was built with. If you know probability is missing, declare it. Tables summing to more than `1 + 1e-12` are rejected.
 - Every distribution needs a `term`, a `source` and a `synthetic` flag.
-- Samples are not averaged here.
+- E2 does not average samples. Only the E3 modules average, and only values the caller declares independent.
+
+## Uncertainty (E3): rules to know
+
+- Import it explicitly: `quantumrisk.analytics.intervals` and `quantumrisk.analytics.accuracy`. Importing `quantumrisk.analytics` alone does not load SciPy.
+- All intervals are **two-sided**. The level defaults to 95% and is recorded on every result.
+- For probabilities from independent yes/no trials, **Clopper-Pearson is preferred**. Wilson has no guarantee and can cover only about 84% for rare events.
+- An unusable case returns *not available* with a reason, never a zero-width interval. Limits are trimmed to the feasible range, and the trimming is recorded.
+- Independence, a fixed sample size and the bound `B` are **your assumptions**. The code cannot check them.
+- Confidence intervals describe sampling variability only. They are not E2's truncation bounds, and neither covers model uncertainty.
+- An exact reference is given as inputs (`ReferenceProblem`: distribution, bonds, `T`). E3 runs E2 itself and uses the result **only if it is final**. Typed-in values and ready-made results are not accepted.
+- `problem_id` is only compared. A match does not prove that an identifier is correct.
+- **Open finding R1:** E2 result types can still be altered by hand into a false "final" state. E3 is protected; other consumers are not. Resolve before backend integration.
 
 ## Running the tests (Windows)
 
@@ -97,4 +112,19 @@ dist = LossDistribution(joint, xts, Duration(1), source="synthetic example", syn
 report = evaluate_distribution(dist, bonds, threshold=Money(10, xts))
 for result in report.results:
     print(result.target.value, result.status.value, result.lower, result.upper)
+```
+
+Uncertainty, continuing with the same made-up numbers:
+
+```python
+from quantumrisk.analytics import TargetId
+from quantumrisk.analytics.accuracy import ReferenceProblem, measure_coverage
+from quantumrisk.analytics.intervals import BinomialCounts, Estimand, clopper_pearson_interval
+
+estimand = Estimand(TargetId.JOINT_ATTACHMENT, bonds, problem_id="synthetic-example")
+interval = clopper_pearson_interval(BinomialCounts(successes=1, trials=100), estimand)
+print(interval.ci_lower, interval.ci_upper, interval.confidence_level)
+
+reference = ReferenceProblem(dist, bonds, problem_id="synthetic-example")
+print(measure_coverage([interval], reference).covering)
 ```

@@ -104,7 +104,7 @@
 | MI-45 | Scaling regimes (at least three) and the source of reference truth for each | Decide before the scalability experiment | AC-6 | G17, G18 |
 | MI-46 | Measurable go/no-go criterion | Agree before results are seen | Gate B | G19 |
 | MI-47 | Reference hardware and thread policy | This machine; fixed BLAS threads | Resource report | G20 |
-| MI-48 | Statistical test limits (e.g. z-limit for unbiasedness tests) | See the test plan §2 | E8 | — |
+| MI-48 | Statistical test limits (e.g. z-limit for unbiasedness tests). **Decided 30 November 2026 for the one E3 coverage test only:** at least 1,862 of 2,000 intervals, fixed seed. **Limits for later stages are still open** | See the test plan §2 | E8 | — |
 | MI-49 | Money unit for synthetic tests | USD 1. *E1 status: used in tests only. The engine has no global unit; every amount carries its own unit, so the ADB unit (MI-21) remains open* | E1 | — |
 | MI-50 | Approve Hypothesis and psutil as development dependencies | Approve | E4 / resource report | — |
 | MI-51 | Engine location and layout changes (engine plan §2; review warnings W4, W5, W6) | Standalone `engine/` package | E1 | — |

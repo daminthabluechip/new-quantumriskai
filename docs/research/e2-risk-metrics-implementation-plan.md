@@ -480,3 +480,15 @@ See [test plan §13](../testing/e2-risk-metrics-test-plan.md).
 | Fix | `analytics/expectation.py`: measure the shortfall from the table (§8.1); reject listed totals above `1 + 1e-12` (§7.1); use a fixed rounding limit when capping (§6.3). No probability is rescaled. E1 is unchanged |
 | Behaviour change | Distributions with an undeclared shortfall between the rounding allowance and their tolerance, previously `EVALUATED`, are now `BOUNDED` |
 | `input_hash` | Unchanged. A report made before the fix and one made after it can share a hash and engine version but differ in status. E2 had not been committed or released |
+
+### 14.5 Open finding R1: result types accept false "final" states
+
+| | |
+|---|---|
+| Finding | `MetricResult` and `MetricsReport` accept hand-altered states: a bounded result relabelled `EVALUATED` while still recording missing mass, a report mixing two thresholds, or a report with `synthetic="no"` and an empty source |
+| Does E2 produce them? | No. Its own calculations do not create these states |
+| Severity | Medium for any consumer that trusts a supplied result |
+| E3 | Protected: it accepts only a distribution, bonds and `T`, and runs E2 itself |
+| **Status** | **Open for all other consumers of E2 results. To be resolved before backend integration** |
+
+M1 (report labels unprotected by tests) was closed on 30 November 2026 by tests that vary `synthetic`, `source` and `term`.

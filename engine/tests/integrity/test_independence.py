@@ -38,8 +38,10 @@ def test_engine_never_imports_web_database_or_backend_code() -> None:
 
 def test_engine_core_uses_only_stdlib_and_numpy() -> None:
     allowed = set(sys.stdlib_module_names) | {"numpy", "quantumrisk"}
+    # One named exception (E3-9, E3-10): this single file may also import SciPy.
+    exceptions = {PACKAGE_ROOT / "analytics" / "intervals.py": {"scipy"}}
     for path in SOURCE_FILES:
-        extra = _imports(path) - allowed
+        extra = _imports(path) - allowed - exceptions.get(path, set())
         assert not extra, f"{path.name} imports non-stdlib modules {extra}"
 
 

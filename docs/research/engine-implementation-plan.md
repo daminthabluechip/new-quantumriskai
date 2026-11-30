@@ -446,4 +446,6 @@ The approved E2 decisions **override this plan** in these places:
 | C9 applies to exact, plain-sample and weighted-sample inputs (§4 C9) | E2 gives finite-distribution evaluation and per-outcome values only. Sample averaging belongs to the sampler stages |
 | `TargetSpec` type (§3.2) | Replaced by `BondPair` plus one optional threshold `T` |
 
+**E3 update (30 November 2026):** E3 is implemented in `analytics/` and approved. Student-t replaced the normal (`z`) interval for means. Where this document differs, the [E3 plan](e3-uncertainty-implementation-plan.md) applies.
+
 D2 is settled only for this folder name; its other layout changes remain open.

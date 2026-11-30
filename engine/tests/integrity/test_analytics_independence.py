@@ -21,11 +21,15 @@ ANALYTICS_ROOT = SRC_ROOT / "quantumrisk" / "analytics"
 ANALYTICS_FILES = sorted(ANALYTICS_ROOT.glob("*.py"))
 
 
-def test_only_e2_modules_exist() -> None:
-    # intervals.py and accuracy.py belong to E3 and must not exist yet.
+def test_only_the_approved_analytics_modules_exist() -> None:
+    # E2 modules plus E3's intervals.py and accuracy.py. Anything else (curves, samplers) is not approved.
     assert [p.name for p in ANALYTICS_FILES] == [
-        "__init__.py", "expectation.py", "inputs.py", "results.py", "targets.py",
+        "__init__.py", "accuracy.py", "expectation.py", "inputs.py", "intervals.py", "results.py", "targets.py",
     ]
+
+
+# The only third-party imports allowed beyond NumPy, per file.
+EXTRA_IMPORTS_ALLOWED = {"intervals.py": {"scipy.special"}}
 
 
 def test_analytics_imports_only_core_itself_and_the_package_version() -> None:
@@ -34,6 +38,8 @@ def test_analytics_imports_only_core_itself_and_the_package_version() -> None:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
                 names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module == "scipy":
+                names = [f"scipy.{a.name}" for a in node.names]  # "from scipy import special"
             elif isinstance(node, ast.ImportFrom):
                 names = [node.module or ""]
                 if node.module == "quantumrisk":
@@ -45,7 +51,7 @@ def test_analytics_imports_only_core_itself_and_the_package_version() -> None:
                 root = name.split(".")[0]
                 if root == "quantumrisk":
                     assert name.startswith(allowed_prefixes), f"{path.name} imports {name}"
-                else:
+                elif name not in EXTRA_IMPORTS_ALLOWED.get(path.name, set()):
                     assert root in set(sys.stdlib_module_names) | {"numpy"}, f"{path.name} imports {name}"
 
 

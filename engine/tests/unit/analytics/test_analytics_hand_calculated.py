@@ -132,6 +132,27 @@ def test_quantities_units_and_report_labels() -> None:
     assert len(report.input_hash) == 64
 
 
+# ---------- M1: the report's labels must be copied from the distribution ----------
+# Several different values are used so that a hard-coded label cannot pass.
+
+@pytest.mark.parametrize(
+    ("synthetic", "source", "years"),
+    [
+        (True, "synthetic M1 source one", 0.5),
+        (False, "synthetic M1 source two", 2.5),
+        (False, "synthetic M1 source three", 7.0),
+        (True, "synthetic M1 source four", 4.0),
+    ],
+)
+@pytest.mark.parametrize("threshold", [None, Money(100, XTS)], ids=["no T", "T=100"])
+def test_report_copies_synthetic_flag_source_and_term(synthetic: bool, source: str, years: float, threshold) -> None:
+    dist = syn_a(synthetic=synthetic, source=source, term_years=years)
+    report = evaluate_distribution(dist, SYN_A_BONDS, threshold)
+    assert report.synthetic is synthetic
+    assert report.source == source
+    assert report.term == dist.term and report.term.years == years
+
+
 # ---------- missing threshold ----------
 
 def test_missing_threshold_marks_both_threshold_targets_not_computed() -> None:

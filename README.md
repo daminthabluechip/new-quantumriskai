@@ -4,7 +4,7 @@ Catastrophe risk analytics research toolkit and local web application for modell
 
 ## Project status
 
-This repository contains the **application foundation, the engine core and the risk-target calculations**.
+This repository contains the **application foundation, the engine core, the risk-target calculations and uncertainty estimation**.
 
 | Part | Status |
 |---|---|
@@ -12,7 +12,8 @@ This repository contains the **application foundation, the engine core and the r
 | React frontend: 7 pages, navigation, live backend connection status | Working |
 | Engine core (`engine/`): exact money, probability types, seeded random streams, evaluation counters, configuration hashing | Working (step E1); not yet connected to the backend |
 | Engine risk targets: the five metrics calculated from a supplied joint loss distribution or per outcome | Working (step E2); not yet connected to the backend |
-| **Rest of the mathematical engine** (uncertainty, hazard, dependence, payout, classical and quantum-inspired estimators) | **Not implemented** |
+| Engine uncertainty: confidence intervals, repeated-run variability, errors against an exact reference | Implemented (step E3); not connected to the backend |
+| **Rest of the mathematical engine** (hazard, dependence, payout, classical and quantum-inspired estimators) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |
 
@@ -26,7 +27,7 @@ Local development only. Nothing is deployed.
 
 | Path | Contents |
 |---|---|
-| `engine/` | Standalone mathematical engine package `quantumrisk` (stdlib + NumPy only). See [engine/README.md](engine/README.md) |
+| `engine/` | Standalone mathematical engine package `quantumrisk` (stdlib + NumPy; SciPy for E3 intervals only). See [engine/README.md](engine/README.md) |
 | `backend/` | FastAPI API: `app/api`, `app/core`, `app/models`, `app/schemas`, `app/services`, `tests/` |
 | `frontend/` | React 19 + Vite + TypeScript + Tailwind CSS + React Router + Recharts |
 | `docs/` | Requirements, architecture, mathematics, gap register, roadmap, testing, review |

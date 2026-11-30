@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Proposed. No E3 tests or code exist** |
-| Date | 27 November 2026; revised 30 November 2026 (design revision V1 to V7) |
+| Status | **Approved 30 November 2026** (design revision 3). Results in §17 |
+| Date | 27 November 2026; revised 30 November 2026 |
 | Design | [../research/e3-uncertainty-implementation-plan.md](../research/e3-uncertainty-implementation-plan.md) |
 
 ## 0. Rules
@@ -79,7 +79,7 @@ Quoted to 10 significant figures; compare to relative 1e-9 here, and to the §1.
 
 ## 4. Zero hits and all hits
 
-**Conflict with the engine test plan (design V6).** Its C10 row asks for zero-hit tests of both one-sided and two-sided bounds. Under the recommended E3-4 there is no one-sided function, so the one-sided column below is documentation only. Approving E3-4 includes amending that C10 row.
+Under E3-4 there is no one-sided function, so the one-sided column below is documentation only. The engine test plan's C10 row has been amended to two-sided bounds.
 
 | `n` | CP two-sided upper | `3.689/n` | One-sided 95% (for documentation) | `2.996/n` | Wilson two-sided upper |
 |---|---|---|---|---|---|
@@ -161,7 +161,6 @@ Quoted to 10 significant figures; compare to relative 1e-9 here, and to the §1.
 | `B` larger than the estimand maximum | Allowed (weighted case); the interval is clipped to the estimand range and flagged |
 | **Guarantee, two-valued data** | Exact enumeration: coverage ≥ level for Hoeffding and bounded hit, `n` ∈ {1, 10, 50, 500}, a grid of `p`, levels 0.90, 0.95, 0.99 |
 | **Guarantee, three-valued data** | `Y ∈ {0, B/3, B}` with several probability triples, `n ≤ 12`: exact multinomial enumeration; coverage ≥ level for both |
-| Empirical Bernstein (only if E3-1 includes it) | Constants checked against the paper first; then the same enumerations; hand case: 90 zeros and 10 tens, `B = 10` gives half-width 1.925399409 |
 
 ## 9. Weighted samples
 
@@ -188,7 +187,9 @@ The enumeration computes `Y = f·w` **inside the test**, not in the engine.
 
 ## 11. Accuracy measures
 
-**Point reference** (synthetic): estimates `[0.9, 1.0, 1.3]`, reference 1.0.
+**Exact references only (R1 fix).** Every reference is a `ReferenceProblem` holding a synthetic distribution, bonds, `T` and a `problem_id`. E3 runs E2 itself.
+
+**Hand case:** estimates `[0.9, 1.0, 1.3]` against a distribution whose R1 is exactly 1.0 (all probability on losses `(1, 0)`).
 
 | Measure | Expected |
 |---|---|
@@ -196,27 +197,28 @@ The enumeration computes `Y = f·w` **inside the test**, not in the engine.
 | Relative errors | 0.1, 0, 0.3 |
 | Bias | 0.066666667 |
 | RMSE | 0.182574186 |
-| Reference 0 | Relative error absent (not infinity, not 0) |
+| Reference 0 (all probability on `(0, 0)`) | Relative error absent (not infinity, not 0) |
 
-**Bounded reference** [0.95, 1.15], same estimates (mean 1.0666666667):
+**Only a final E2 result may be used:**
 
-| Measure | Expected |
+| Test | Expected |
 |---|---|
-| Absolute error of 0.9 | smallest 0.05, largest 0.25 |
-| Absolute error of 1.0 | smallest 0, largest 0.15 |
-| Bias range | (−0.083333333, 0.116666667) |
-| RMSE range | (0.169967317, 0.206155281); also checked on a fine grid over the reference range |
-| Relative error | Absent |
-| Coverage | An interval [0.9, 1.2] certainly covers; [1.2, 1.3] certainly misses; [1.0, 1.1] is **undetermined** |
+| Declared omitted mass | `NOT_AVAILABLE` with a reason. No reference value, error, bias, RMSE or coverage number |
+| **Undeclared** missing probability beyond rounding (the H1 case) | The same |
+| Bounded result whose lower bound is 0 | The same: the lower bound is never used as the answer |
+| R3 or R4 reference without `T` | The estimand requires `T`, so a reference without it is a threshold mismatch and is rejected |
+| R3 and R4 at `T ≥ P1 + P2` with missing mass | E2 marks them final at 0, so they may be used |
+| Fresh evaluation | E2's `evaluate_distribution` is run by every accuracy call |
+| Nothing ready-made gets in | A `MetricResult` (including a bounded one relabelled as final), a `MetricsReport`, a number or a tuple passed as the reference is rejected. No accuracy function or `ReferenceProblem` field accepts a reference value |
 
 | Test | Expected |
 |---|---|
 | Coverage counts | Of a set containing covering, missing and unavailable intervals: three exact counts; their sum equals the total; the rate among available intervals has a CP interval |
 | **Unavailable never dropped** | A set that is 90% unavailable reports that count, and never a lone coverage rate |
 | No available intervals | The rate is absent |
-| From E2 reports | Built from a `MetricsReport` plus a target: `EVALUATED` gives a point reference; `BOUNDED` a range; `NOT_COMPUTED` none. A lone `MetricResult` is rejected |
-| Labels carried | `source`, `synthetic` (**tested with both `True` and `False`**), `term` and `input_hash` appear in every accuracy output |
-| Mismatches | Different target, unit, **threshold** or **`problem_id`** between estimate and reference: rejected. So are intervals at different confidence levels or methods in one coverage set |
+| Labels carried | `source`, `synthetic` (**tested with both `True` and `False`**), `term` and `input_hash` of the freshly computed report appear in every accuracy output, including `NOT_AVAILABLE` ones |
+| Mismatches | Different **bonds**, **threshold** or **`problem_id`** between estimand and reference: rejected. So are intervals with different estimands, confidence levels or methods in one coverage set |
+| What a matching identifier proves | A test records that two different distributions with the same `problem_id` are **accepted**: E3 cannot verify the identifier |
 | Threshold on the estimand | Required for R3 and R4; rejected for R1, R2 and R5 |
 | Inclusive containment | `θ` equal to `ci_lower` or `ci_upper` counts as covered, including `θ = 0` with `ci_lower = 0` |
 
@@ -226,12 +228,13 @@ The exact enumerations above need no randomness. One end-to-end check of the rep
 
 | | |
 |---|---|
-| Setup | `M = 2000` independent sets of `R = 5` normal replicates, streams from `SeedManager` with a fixed root seed |
-| Pass | The number of covering intervals is **at least 1862** |
+| Setup | `M = 2000` independent sets of `R = 5` normal replicates (mean 50, standard deviation 1). Each replicate draws from its own stream `("mi48", set, replicate)` |
+| **Root seed (fixed before the test was written)** | `20261130` |
+| Pass | The number of covering intervals is **at least 1862** (**approved**, MI-48, 30 November 2026) |
 | False-failure probability | About 8.6 × 10⁻⁵ when true coverage is 95% |
-| Policy | Fixed seed; a failure is investigated, never replaced by another seed |
+| Policy | Neither the seed nor the limit is changed to make the test pass. A failure is investigated and reported |
 
-A lower limit alone cannot detect intervals that are too wide. The hand cases in §7 cover that. **The limit needs approval (MI-48).**
+**What it can detect** (probability of failing): `z` used instead of `t` (coverage 87.8%) essentially 100%; coverage 92% about 96%; coverage 93% about 55%; one degree of freedom too many (93.8%) only about 9%. Hand cases catch that last error. A lower limit also cannot detect intervals that are too wide; the hand cases in §7 cover that.
 
 ## 13. Reproducibility
 
@@ -248,7 +251,8 @@ Identical inputs give identical results, also in a separate Python process; resu
 | No sampling in E3 | No random-generator or weight parameters; no sampler names |
 | Estimator isolation | No module under any future `engines/` folder may import `analytics.accuracy` |
 | Edited E1 test | Still forbids SciPy everywhere except the one named file |
-| **Negative check** (one-off, in a scratch copy) | Planted `import scipy` in `core/` and in an E2 file makes the integrity tests fail |
+| **Where averaging is allowed** (E3-8, new test) | E2 modules call no mean, average, variance, standard-deviation or median function and import neither `intervals` nor `accuracy`; averaging calls appear only in `intervals.py` and `accuracy.py`; per-outcome values keep one entry per outcome, including repeated outcomes |
+| **Negative check** (one-off, in a scratch copy) | Planted `import scipy` in `core/` and in an E2 file, and a planted averaging call in an E2 file, make the integrity tests fail |
 
 ## 15. Planted-bug check (one-off, before approval of the implementation)
 
@@ -269,7 +273,7 @@ In a scratch copy, each of these must make at least **two** independent tests fa
 | 11 | `ln(1/α)` instead of `ln(2/α)` in Hoeffding |
 | 12 | Bounded-hit lower limit computed from `nonzero` instead of `at_bound` |
 | 13 | Unavailable intervals dropped from coverage |
-| 14 | Bounded reference reduced to its midpoint |
+| 14 | A non-final (bounded) reference used anyway, through its lower bound |
 | 15 | Duplicate streams not checked, or compared by key alone |
 | 16 | Method or `n_kind` mislabelled in the result |
 | 17 | Threshold or `problem_id` not compared with the reference |
@@ -302,3 +306,48 @@ cd engine
 6. You have reviewed it. No sampling stage is started.
 
 **Not covered by E3 tests:** the behaviour of real samplers, self-normalised and stratified intervals, runtime and memory, and any ADB comparison.
+
+## 17. Results (30 November 2026)
+
+| Suite | Result |
+|---|---|
+| Engine | **1,007 passed**: 519 existing, 8 new E2 label tests (M1), 480 new E3 tests |
+| Backend | 26 passed |
+| Frontend | Type check passed; 29 tests passed; production build succeeded (existing warning: one bundle above 500 kB) |
+
+| E3 test file | Tests |
+|---|---|
+| `unit/uncertainty/test_uncertainty_intervals.py` | 225 |
+| `unit/uncertainty/test_uncertainty_accuracy.py` | 65 |
+| `numerical/test_uncertainty_oracles.py` | 52 |
+| `numerical/test_uncertainty_coverage.py` | 121 |
+| `statistical/test_uncertainty_statistical.py` | 1 |
+| `reproducibility/test_uncertainty_reproducibility.py` | 7 |
+| `integrity/test_uncertainty_independence.py` | 9 |
+
+**MI-48:** **1,908 of 2,000** intervals contain the true value (minimum 1,862). It passed on its first run. The seed and limit were not changed.
+
+**During the first runs** two tests failed because of wrong test assertions, not engine errors: a margin between one- and two-sided bounds that does not hold at `n = 10`, and a tolerance tighter than the printed expected value.
+
+**Planted bugs** (scratch copies, E3 tests only; count of distinct failing test functions):
+
+| Bug | Failing | Bug | Failing |
+|---|---|---|---|
+| 1 one-sided | 23 | 11 `ln(1/α)` | 2 |
+| 2 `z` for `t` | 7 | 12 hit lower from `nonzero` | 3 |
+| 3 divisor `n` | 8 | 13 unavailable dropped | 3 |
+| 4 degrees of freedom (both methods / replicates only) | 6 / 3 | 14 bounded reference used | 2 |
+| 5 Beta off by one / swapped | 11 / 10 | 15 duplicates unchecked / key alone | 2 / 2 |
+| 6 zero-hit lower not 0 | 4 | 16 method / `n_kind` mislabelled | 3 / 2 |
+| 7 zero width returned | 10 | 17 threshold / `problem_id` not compared | 2 / 2 |
+| 8 constant data by `variance == 0` | 2 | 18 synthetic hard-coded | 2 |
+| 9 clipping not recorded | 3 | | |
+| 10 always records 0.95 | 3 | | |
+
+The first run found weaknesses. **Bug 8 was caught by no test**: the existing test used a variance so small that the interval had zero width, which another rule rejects. Parts of bugs 15, 16, 17 and 18 were caught by only one test. Tests were added and those variants rerun; the table shows the final counts. "Independent" here means separate test functions; some share fixtures.
+
+**Negative check:** planted `import scipy` in `core/` and in an E2 file each failed 4 integrity tests. A planted `np.mean` and a hand-written `sum(x)/len(x)` in E2 each failed 2. A planted import of `intervals` into E2 creates an import cycle, so two integrity test files fail to load.
+
+**Added after comparing the tests with this plan:** the brute-force check of `largest_feasible_value` (§8), Hoeffding with weighted values above `s_f` (§9), the no-combining signature check (§10), and the definition-based Clopper-Pearson check over the full §3 grid at absolute 1e-12.
+
+**Tolerances that differ from §1.1:** comparisons with printed values use relative 1e-9 (or the printed precision); the t closed-form half-width uses relative 1e-9 because the limits are near 500,000, while the standard error uses 1e-12.
