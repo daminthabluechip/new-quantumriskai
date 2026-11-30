@@ -12,7 +12,8 @@ A standalone Python package. It imports the standard library, NumPy and, in `ana
 | **E4** | Generic step payouts, accumulation rules, sub-limits, bond and portfolio totals. **No ADB payout terms** | **Implemented** |
 | **E5** | **Candidate** standard hazard tools: Poisson counts, severity bins, compound Poisson, capped convolution. **Not confirmed as the ADB model** | **Implemented** |
 | **E6** | **Candidate** common-shock tools for event **counts**: joint distribution, feasibility, marginal checks. **Not confirmed as the ADB model** | **Implemented** |
-| E7 onwards | Joint term states, exact engine, samplers | Not implemented |
+| **E7** | Additive joint term state and exact engine for **candidate, synthetic** models. **Not an ADB reproduction** | **Implemented** |
+| E8 onwards | Samplers, quantum-inspired engine | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -49,7 +50,10 @@ engine/
   src/quantumrisk/models/
     hazard/          E5: poisson.py, exceedance.py, compound.py (candidate tools)
     dependence/      E6: common_shock.py, joint.py, thinning.py (candidate tools)
-    term_state/      E5: capped convolution only; joint term states are not built
+    term_state/      E5: capped convolution; E7: joint_losses.py (additive models only)
+  src/quantumrisk/engines/classical/
+    event_payouts.py E7: per-event payouts from severity bins and an additive cover
+    exact.py         E7: the five targets, distribution of L, exceedance curve
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
@@ -159,6 +163,46 @@ for name, each in (("shared", model), ("independent", without_shared_events(mode
     print(name, round(float(table[1:, 1:].sum()), 4))    # P(both countries have an event)
 # shared 0.4575
 # independent 0.4147
+```
+
+## Exact engine (E7): rules to know
+
+- **Check the [worked example](../docs/research/e7-worked-example.md) by hand before trusting any output.** It shows the assumptions the engine makes.
+- Exact means exact for the **candidate model you supply**. It is not an ADB reference.
+- Payments are **added**. `FirstPayouts` and `LargestPayouts` covers are rejected.
+- You must say what a shared event pays both bonds; there is no default.
+- Cut-off event counts give **bounds**, not one value. E3's accuracy measures therefore usually report *not available*.
+- A second loss block is **assumed** independent. No evaluation counts are recorded.
+
+Details: [E7 plan](../docs/research/e7-exact-engine-implementation-plan.md).
+
+```python
+from decimal import Decimal
+from quantumrisk.analytics import Bond, BondPair
+from quantumrisk.core import DiscretePMF, Duration, Money, MoneyUnit, Rate
+from quantumrisk.engines.classical import exact_evaluate
+from quantumrisk.models.dependence import CommonShockModel
+from quantumrisk.models.hazard import EventAmount
+from quantumrisk.models.term_state.joint_losses import (
+    SharedEventAmounts, additive_shock_losses, money_quantity,
+)
+
+xts, term, ab = MoneyUnit("XTS", Decimal("1")), Duration(1), ("A", "B")   # made up
+model = CommonShockModel.from_components(Rate(0.2, term), Rate(0.3, term), Rate(0.1, term),
+                                         term, "synthetic example", True)
+each = EventAmount(DiscretePMF([10], [1.0]), money_quantity(xts), "synthetic example", True)
+state = additive_shock_losses(model, ab, each, each, SharedEventAmounts.same_payout(each, ab),
+                              (Money(10, xts), Money(10, xts)), 25, 25, 25)
+bonds = BondPair(Bond("A", Money(10, xts)), Bond("B", Money(10, xts)))
+
+result = exact_evaluate(state, bonds, Money(10, xts))
+for row in result.report.results:
+    print(row.target.name, row.status.value, round(row.lower, 6), round(row.upper, 6))
+# EXPECTED_LOSS bounded 5.888617 5.888617
+# JOINT_ATTACHMENT bounded 0.137673 0.137673
+# EXCEEDANCE bounded 0.137673 0.137673
+# STOP_LOSS bounded 1.376734 1.376734
+# BOTH_EXHAUSTED bounded 0.137673 0.137673
 ```
 
 ## Running the tests (Windows)

@@ -8,8 +8,10 @@ and accuracy measures (``quantumrisk.analytics.intervals`` and ``.accuracy``);
 E4, generic payout rules and portfolio aggregation (``quantumrisk.payout``);
 E5, **candidate** standard hazard tools; and E6, **candidate** common-shock tools
 for event counts (both in ``quantumrisk.models``), neither confirmed as the ADB
-model.
-Not implemented: joint term states, exact engine and sampling.
+model; and E7, an additive joint term state and exact evaluation of **candidate,
+synthetic** models (``quantumrisk.engines.classical``).
+Not implemented: sampling estimators and the quantum-inspired engine. Nothing
+reproduces the ADB benchmark.
 No ADB benchmark parameters are contained here.
 """
 

@@ -1,0 +1,63 @@
+"""E7 integrity: dependency rules, no reference access, no randomness."""
+
+import ast
+import json
+import subprocess
+import sys
+
+from conftest import SRC_ROOT
+
+ENGINES_ROOT = SRC_ROOT / "quantumrisk" / "engines"
+FILES = sorted(ENGINES_ROOT.rglob("*.py"))
+ALLOWED = ("quantumrisk.core", "quantumrisk.models", "quantumrisk.payout", "quantumrisk.engines",
+           "quantumrisk.analytics.targets", "quantumrisk.analytics.inputs", "quantumrisk.analytics.results",
+           "quantumrisk.analytics.expectation")
+
+
+def modules_of(path) -> list[str]:
+    modules = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            modules += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module != "quantumrisk":
+            modules.append(node.module or "")
+    return modules
+
+
+def test_only_the_planned_modules_exist() -> None:
+    assert [p.relative_to(ENGINES_ROOT).as_posix() for p in FILES] == [
+        "__init__.py", "classical/__init__.py", "classical/event_payouts.py", "classical/exact.py",
+    ]
+
+
+def test_engines_import_only_what_the_plan_allows() -> None:
+    for path in FILES:
+        for module in modules_of(path):
+            if module.split(".")[0] == "quantumrisk":
+                assert module.startswith(ALLOWED), (path.name, module)
+            else:
+                assert module.split(".")[0] in set(sys.stdlib_module_names) | {"numpy"}, (path.name, module)
+
+
+def test_importing_the_engine_loads_no_reference_or_accuracy_code_and_no_scipy() -> None:
+    code = (
+        "import sys, json; sys.path.insert(0, sys.argv[1]); import quantumrisk.engines.classical;"
+        "print(json.dumps(sorted(m for m in sys.modules if m.split('.')[0] == 'scipy' or m in"
+        " ('quantumrisk.analytics.accuracy', 'quantumrisk.analytics.intervals'))))"
+    )
+    out = subprocess.run(
+        [sys.executable, "-I", "-c", code, str(SRC_ROOT)], capture_output=True, text=True, check=True, timeout=120
+    ).stdout
+    assert json.loads(out.strip().splitlines()[-1]) == []
+
+
+def test_lower_layers_never_import_engines() -> None:
+    for package in ("core", "models", "payout", "analytics"):
+        for path in (SRC_ROOT / "quantumrisk" / package).rglob("*.py"):
+            assert not any(m.startswith("quantumrisk.engines") for m in modules_of(path)), path.name
+
+
+def test_the_exact_engine_uses_no_randomness() -> None:
+    for path in [*FILES, SRC_ROOT / "quantumrisk" / "models" / "term_state" / "joint_losses.py"]:
+        text = path.read_text(encoding="utf-8")
+        assert "np.random" not in text and "SeedManager" not in text and "default_rng" not in text, path.name

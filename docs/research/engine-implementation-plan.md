@@ -454,4 +454,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E6 update (30 November 2026):** E6 is implemented in `models/dependence/`, for event **counts** only, and approved. F-D5 (joint capped totals) and severity within a shared event move to E7, with the joint term state. See the [E6 plan](e6-dependence-implementation-plan.md).
 
+**E7 update (30 November 2026):** E7 is implemented in `models/term_state/joint_losses.py` and `engines/classical/`, for additive, candidate, synthetic models, and approved. It is not an ADB reproduction. Two points must be decided before E8: see the [E7 plan](e7-exact-engine-implementation-plan.md) §5.
+
 D2 is settled only for this folder name; its other layout changes remain open.
