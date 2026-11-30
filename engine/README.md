@@ -10,7 +10,8 @@ A standalone Python package. It imports the standard library, NumPy and, in `ana
 | **E2** | The five risk targets on a finite joint loss distribution (with bounds for incomplete distributions) and per outcome | **Implemented** |
 | **E3** | Confidence intervals, repeated-run variability, and error and coverage against an exact reference | **Implemented** |
 | **E4** | Generic step payouts, accumulation rules, sub-limits, bond and portfolio totals. **No ADB payout terms** | **Implemented** |
-| E5 onwards | Hazard, dependence, exact engine, samplers | Not implemented |
+| **E5** | **Candidate** standard hazard tools: Poisson counts, severity bins, compound Poisson, capped convolution. **Not confirmed as the ADB model** | **Implemented** |
+| E6 onwards | Dependence, joint term states, exact engine, samplers | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -44,6 +45,9 @@ engine/
     contracts.py     covers, bond terms, combination rule
     events.py        caller-supplied trigger values per outcome
     portfolio.py     L1, L2 and L per outcome
+  src/quantumrisk/models/
+    hazard/          E5: poisson.py, exceedance.py, compound.py (candidate tools)
+    term_state/      E5: capped convolution only; joint term states are not built
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
@@ -103,6 +107,33 @@ events = EventSet({("A", "quake"): PerilEvents([5.0, 7.0], [0, 0]),
 result = portfolio_losses(*bonds, events)
 print(result.losses_first.tolist(), result.losses_second.tolist(), result.total.tolist())
 # [20, 0] [0, 0] [20, 0]
+```
+
+## Hazard tools (E5): rules to know
+
+- **Candidates only.** The specification says the ADB earthquake model is compound Poisson; it gives no rates, severities, accumulation or truncation rule.
+- Compound totals assume amounts are **added**. They do not describe `FirstPayouts` or `LargestPayouts`.
+- Severity bin probabilities are conditional on severity at or above the first threshold, and belong only with `total_rate`.
+- Truncated results carry `omitted_mass`, so E2 reports bounds.
+- For a **small probability at a cap**, use `compound_poisson_direct`. The capped Panjer method finds it by subtraction and can lose all correct digits.
+- The uncapped Panjer omitted mass is not a rigorous bound near floating-point precision.
+
+Details: [E5 plan](../docs/research/e5-hazard-implementation-plan.md).
+
+```python
+from quantumrisk.core import DiscretePMF, Duration, Rate
+from quantumrisk.models.hazard import (
+    EventAmount, EventFrequency, compound_poisson_direct, smallest_count_limit,
+)
+
+# Made-up inputs: 0.2 events per year over 3 years; each event adds 1 or 2 units.
+frequency = EventFrequency(Rate(0.2, Duration(1)), Duration(3), "synthetic example", True)
+each = EventAmount(DiscretePMF([1, 2], [0.7, 0.3]), "synthetic units", "synthetic example", True)
+
+n_max = smallest_count_limit(frequency.mean_count, 1e-12)   # you choose the tolerance
+total = compound_poisson_direct(frequency, each, n_max, cap=4)
+print(total.distribution.support.tolist(), total.model_status, total.synthetic)
+# [0, 1, 2, 3, 4] candidate True
 ```
 
 ## Running the tests (Windows)

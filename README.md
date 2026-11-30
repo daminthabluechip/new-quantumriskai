@@ -4,7 +4,7 @@ Catastrophe risk analytics research toolkit and local web application for modell
 
 ## Project status
 
-This repository contains the **application foundation and four engine steps: core, risk targets, uncertainty estimation and generic payouts**.
+This repository contains the **application foundation and five engine steps: core, risk targets, uncertainty estimation, generic payouts and candidate hazard tools**.
 
 | Part | Status |
 |---|---|
@@ -14,7 +14,8 @@ This repository contains the **application foundation and four engine steps: cor
 | Engine risk targets: the five metrics calculated from a supplied joint loss distribution or per outcome | Working (step E2); not yet connected to the backend |
 | Engine uncertainty: confidence intervals, repeated-run variability, errors against an exact reference | Implemented (step E3); not connected to the backend |
 | Engine payouts: generic step payouts, sub-limits and portfolio totals (**not** the ADB payout terms) | Implemented (step E4); not connected to the backend |
-| **Rest of the mathematical engine** (hazard, dependence, classical and quantum-inspired estimators) | **Not implemented** |
+| Engine hazard tools: standard compound Poisson methods (**candidates, not the confirmed ADB model**) | Implemented (step E5); not connected to the backend |
+| **Rest of the mathematical engine** (dependence, classical and quantum-inspired estimators) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |
 

@@ -450,4 +450,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E4 update (30 November 2026):** E4 is implemented in `payout/` (including `portfolio.py`, as in the approved project structure; there is no separate `portfolio/` folder) and approved. See the [E4 plan](e4-payout-implementation-plan.md).
 
+**E5 update (30 November 2026):** E5 is implemented in `models/hazard/` and `models/term_state/`, following the approved project structure (not the separate `hazard/` folder proposed in §2.2). It is approved and remains **candidate** mathematics. See the [E5 plan](e5-hazard-implementation-plan.md).
+
 D2 is settled only for this folder name; its other layout changes remain open.
