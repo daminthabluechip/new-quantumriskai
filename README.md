@@ -4,14 +4,15 @@ Catastrophe risk analytics research toolkit and local web application for modell
 
 ## Project status
 
-This repository contains the **application foundation and the engine core only**.
+This repository contains the **application foundation, the engine core and the risk-target calculations**.
 
 | Part | Status |
 |---|---|
 | FastAPI backend: health, version, catalog endpoints, error handling, CORS, configuration | Working |
 | React frontend: 7 pages, navigation, live backend connection status | Working |
 | Engine core (`engine/`): exact money, probability types, seeded random streams, evaluation counters, configuration hashing | Working (step E1); not yet connected to the backend |
-| **Mathematical engine** (risk targets, hazard, dependence, payout, classical and quantum-inspired estimators) | **Not implemented** |
+| Engine risk targets: the five metrics calculated from a supplied joint loss distribution or per outcome | Working (step E2); not yet connected to the backend |
+| **Rest of the mathematical engine** (uncertainty, hazard, dependence, payout, classical and quantum-inspired estimators) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |
 

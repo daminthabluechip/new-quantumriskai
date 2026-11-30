@@ -142,7 +142,15 @@ All formulas here are [STD].
 - Estimator: `θ̂ = (1/n) Σ_k f(x_k)`, unbiased.
 - For a probability `p`, the relative standard error is `sqrt((1−p)/(n p))`.
   - Hypothetical example (not an ADB value): `p = 10⁻⁵` needs about 10⁷ samples for 10% relative error.
-- Zero hits: a normal-approximation interval has zero width and is wrong. Use Wilson or Clopper–Pearson. With zero hits, the 95% upper bound is about `3/n`.
+- Zero hits: a normal-approximation interval has zero width and is wrong. Use Wilson or Clopper–Pearson. The upper bound depends on **which statement is being made** (corrected 27 November 2026, MI-54):
+
+| Upper bound at 95% with 0 hits in `n` trials | Exact formula | Large-`n` approximation |
+|---|---|---|
+| **One-sided** 95% (Clopper–Pearson) | `1 − 0.05^(1/n)` | about `3.00/n` (the "rule of three") |
+| **Two-sided** 95% (Clopper–Pearson). This is the project's default sidedness | `1 − 0.025^(1/n)` | about `3.69/n` |
+| Two-sided 95% (Wilson) | `z² / (n + z²)`, with `z ≈ 1.95996` | about `3.84/n` |
+
+  The approximations are for large `n`. At `n = 10` the exact one-sided and two-sided Clopper–Pearson bounds are 0.259 and 0.308, while `3.00/n` and `3.69/n` give 0.300 and 0.369. A reported bound must always state its sidedness, confidence level and method.
 
 ### 6.3 Scrambled Sobol (randomised quasi-Monte Carlo)
 

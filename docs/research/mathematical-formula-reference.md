@@ -190,8 +190,14 @@ Tensor-train formulas, representation options and integrity rules are already in
 | Threshold `T` | C9 | MI-26 |
 | Reference values and tolerances | Acceptance AC-1 | MI-28 to MI-31 |
 
-## 10. Erratum in an existing document (not yet corrected)
+## 10. Erratum MI-54 (corrected 27 November 2026)
 
-`mathematical-requirements.md` §6.2 says that with zero hits "the 95% upper bound is about `3/n`". That figure is the **one-sided** 95% bound. The two-sided 95% Clopper–Pearson upper bound is about **3.69/n** (F-U5).
+`mathematical-requirements.md` §6.2 used to say that with zero hits "the 95% upper bound is about `3/n`" without saying which bound. It has been corrected:
 
-The existing document has not been edited, because changes to approved documents are made only with your approval. The implementation must state which bound it reports.
+| 95% upper bound with 0 hits | Large-`n` approximation |
+|---|---|
+| **One-sided** (Clopper–Pearson), `1 − 0.05^(1/n)` | about `3.00/n` |
+| **Two-sided** (Clopper–Pearson), `1 − 0.025^(1/n)` | about `3.69/n` |
+| Two-sided Wilson, `z² / (n + z²)` | about `3.84/n` |
+
+The constants are `−ln 0.05 = 2.9957`, `−ln 0.025 = 3.6889` and `z² = 3.8415`. The project default is **95% two-sided**, so a Clopper–Pearson zero-hit result reports the `3.69/n` form. Every reported bound states its method, level and sidedness.

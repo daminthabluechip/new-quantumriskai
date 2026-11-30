@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **E1 (engine core) implemented on 27 November 2026; see §10.** All other steps are not started and not approved |
+| Status | **E1 (engine core) and E2 (risk metrics) implemented on 27 November 2026; see §10.** All other steps are not started and not approved |
 | Date | 27 November 2026 |
 | Sources | Product specification concept v1.0 (9 Nov 2026), plus every document in `docs/` |
 | Companion documents | [mathematical-formula-reference.md](mathematical-formula-reference.md) (formulas), [missing-research-inputs.md](missing-research-inputs.md) (what is missing), [../testing/mathematical-engine-test-plan.md](../testing/mathematical-engine-test-plan.md) (tests) |
@@ -432,3 +432,18 @@ Design decisions: [ADR 0001](../architecture/adr/0001-engine-core.md).
 ### 10.3 Tests
 
 233 engine tests, all passing. See [mathematical-engine-test-plan.md §11](../testing/mathematical-engine-test-plan.md).
+
+### 10.4 E2: risk metrics (implemented; awaiting review)
+
+Design and record: [e2-risk-metrics-implementation-plan.md](e2-risk-metrics-implementation-plan.md). Tests: [e2-risk-metrics-test-plan.md](../testing/e2-risk-metrics-test-plan.md).
+
+The approved E2 decisions **override this plan** in these places:
+
+| Earlier in this plan | Now |
+|---|---|
+| Component C9 in `metrics/` (§2.2, §4, §7) | **`analytics/`**, as in the approved project structure |
+| `uncertainty/` for C10 (§2.2) | The project structure places intervals and accuracy in `analytics/`. To be confirmed when E3 is planned |
+| C9 applies to exact, plain-sample and weighted-sample inputs (§4 C9) | E2 gives finite-distribution evaluation and per-outcome values only. Sample averaging belongs to the sampler stages |
+| `TargetSpec` type (§3.2) | Replaced by `BondPair` plus one optional threshold `T` |
+
+D2 is settled only for this folder name; its other layout changes remain open.

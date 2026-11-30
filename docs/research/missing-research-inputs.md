@@ -97,7 +97,7 @@
 
 | ID | Decision | Recommendation | Needed before | Gap |
 |---|---|---|---|---|
-| MI-41 | Confidence level; number of replicates | 95%; replicate count fixed per experiment | E3 (default only), E8 | G14 |
+| MI-41 | Confidence level; number of replicates | **Level decided 27 November 2026:** 95% two-sided by default, configurable, recorded with every result. **Replicate count still open** (fix per experiment) | E3 (level: done), E8 (replicates) | G14 |
 | MI-42 | Definition of one probability-model evaluation (query): batches, conditionals, contractions, caching | Fix before any comparison is run. *E1 status: the counter records both `calls` and `evaluations` per phase, so either definition can be applied later; nothing is decided* | E8 (counting), comparisons | G13 |
 | MI-43 | Query and wall-time budgets | Decide with the comparison protocol | Comparisons | G14 |
 | MI-44 | Held-out configurations: how they are generated, who holds them | Decide before Phase 1 results | Final evaluation | G15 |
@@ -115,7 +115,7 @@
 | ID | Issue | Status |
 |---|---|---|
 | MI-53 | `PROJECT_SPECIFICATION.pdf` is not in the repository. All work uses the copy supplied in the conversation (G31) | Open |
-| MI-54 | Erratum: the zero-hit "3/n" bound in `mathematical-requirements.md` §6.2 is one-sided (formula reference §10) | Correction awaiting approval |
+| MI-54 | Erratum: the zero-hit "3/n" bound in `mathematical-requirements.md` §6.2 is one-sided (formula reference §10) | **Closed 27 November 2026.** Corrected in `mathematical-requirements.md` §6.2: one-sided ≈ 3.00/n, two-sided ≈ 3.69/n |
 | MI-55 | quimb compatibility with Python 3.13 on Windows (quantum-inspired engine only) | Unchecked; not installed |
 
 ---
