@@ -9,7 +9,8 @@ A standalone Python package. It imports the standard library, NumPy and, in `ana
 | **E1** | Engine core: money, probability types, PMFs, state spaces, seeded random streams, evaluation counters, configuration hashing | **Implemented** |
 | **E2** | The five risk targets on a finite joint loss distribution (with bounds for incomplete distributions) and per outcome | **Implemented** |
 | **E3** | Confidence intervals, repeated-run variability, and error and coverage against an exact reference | **Implemented** |
-| E4 onwards | Payout, hazard, dependence, exact engine, samplers | Not implemented |
+| **E4** | Generic step payouts, accumulation rules, sub-limits, bond and portfolio totals. **No ADB payout terms** | **Implemented** |
+| E5 onwards | Hazard, dependence, exact engine, samplers | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -37,8 +38,14 @@ engine/
     expectation.py   evaluation on a finite distribution, with bounds
     intervals.py     E3: two-sided confidence intervals (needs SciPy)
     accuracy.py      E3: errors and coverage against a freshly computed exact reference
+  src/quantumrisk/payout/
+    steps.py         E4: payout of one event, with inclusivity set on every threshold
+    accumulation.py  sum, first-k or largest-k paying events, then the sub-limit
+    contracts.py     covers, bond terms, combination rule
+    events.py        caller-supplied trigger values per outcome
+    portfolio.py     L1, L2 and L per outcome
   tests/
-    unit/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
+    unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
 
 Design decisions are recorded in [ADR 0001](../docs/architecture/adr/0001-engine-core.md) (core) the [E2 plan](../docs/research/e2-risk-metrics-implementation-plan.md) (risk targets) and the [E3 plan](../docs/research/e3-uncertainty-implementation-plan.md) (uncertainty).
@@ -64,6 +71,39 @@ Design decisions are recorded in [ADR 0001](../docs/architecture/adr/0001-engine
 - An exact reference is given as inputs (`ReferenceProblem`: distribution, bonds, `T`). E3 runs E2 itself and uses the result **only if it is final**. Typed-in values and ready-made results are not accepted.
 - `problem_id` is only compared. A match does not prove that an identifier is correct.
 - **Open finding R1:** E2 result types can still be altered by hand into a false "final" state. E3 is protected; other consumers are not. Resolve before backend integration.
+
+## Payouts (E4): rules to know
+
+- These are **building blocks, not the ADB contract.** Its payout table, boundary rules and handling of several events are unknown.
+- Nothing unknown has a default: you must choose each threshold's inclusivity, the accumulation rule and how covers combine.
+- `FirstPayouts` with unequal amounts can pay **less** when an earlier event becomes more severe.
+- A *paying* event has a payout above 0. Events that pay nothing use none of the `k` places.
+- The engine cannot check event dates or order. Every cover needs an event table, even an empty one.
+- Results are per-outcome losses, **not** probabilities or risk estimates.
+
+Details: [E4 plan](../docs/research/e4-payout-implementation-plan.md).
+
+```python
+from decimal import Decimal
+from quantumrisk.core import Duration, Money, MoneyUnit
+from quantumrisk.payout import (
+    BondTerms, CombinationRule, EventSet, Inclusivity, PerilCover, PerilEvents,
+    Step, StepSchedule, SumOfPayouts, portfolio_losses,
+)
+
+xts = MoneyUnit("XTS", Decimal("1"))                     # made-up contract
+steps = StepSchedule("index", (Step(5.0, Money(10, xts), Inclusivity.AT_OR_ABOVE),))
+cover = PerilCover("quake", steps, SumOfPayouts(), Money(30, xts))
+bonds = [BondTerms(n, Money(30, xts), (cover,), CombinationRule.SUBLIMITS_WITHIN_PRINCIPAL,
+                   Duration(1), "synthetic example", True) for n in ("A", "B")]
+events = EventSet({("A", "quake"): PerilEvents([5.0, 7.0], [0, 0]),
+                   ("B", "quake"): PerilEvents([4.9], [1])},
+                  n_outcomes=2, term=Duration(1), source="synthetic example", synthetic=True)
+
+result = portfolio_losses(*bonds, events)
+print(result.losses_first.tolist(), result.losses_second.tolist(), result.total.tolist())
+# [20, 0] [0, 0] [20, 0]
+```
 
 ## Running the tests (Windows)
 

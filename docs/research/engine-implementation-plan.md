@@ -448,4 +448,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E3 update (30 November 2026):** E3 is implemented in `analytics/` and approved. Student-t replaced the normal (`z`) interval for means. Where this document differs, the [E3 plan](e3-uncertainty-implementation-plan.md) applies.
 
+**E4 update (30 November 2026):** E4 is implemented in `payout/` (including `portfolio.py`, as in the approved project structure; there is no separate `portfolio/` folder) and approved. See the [E4 plan](e4-payout-implementation-plan.md).
+
 D2 is settled only for this folder name; its other layout changes remain open.
