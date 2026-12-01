@@ -16,7 +16,8 @@ A standalone Python package. It imports the standard library and NumPy. SciPy is
 | **E8** | Plain Monte Carlo for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
 | **E9** | Scrambled Sobol for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
 | **E10** | Stratified and importance sampling for **candidate, synthetic** models. Its statistical test limits are **not approved** | **Implemented** |
-| Later | Quantum-inspired engine, run records, comparisons, ADB reproduction | Not implemented |
+| **Run records** | Manifest and replay for synthetic runs | **Implemented** |
+| Later | Quantum-inspired engine, comparisons, ADB reproduction | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -63,6 +64,11 @@ engine/
     stratified.py    E10: stratified sampling, proportional or Neyman allocation
     importance.py    E10: importance sampling with a defensive mixture
     replicates.py    E10: result types and combining independent runs
+  src/quantumrisk/tracking/
+    spec.py, execute.py, worker.py     run a strict JSON specification in a fresh process
+    environment.py, memory.py          code, dependency and hardware details; peak memory
+    manifest.py, __main__.py           record, check and replay manifests
+  examples/          example run specification (synthetic)
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
@@ -221,7 +227,7 @@ for row in result.report.results:
 - A table with missing probability cannot be sampled and is never rescaled. Sample the event model instead; its counts are not cut off.
 - Rare targets need many samples. With no hits the estimate is 0, but the interval still has a width.
 - **What counts as a query is undecided.** Results record samples drawn; do not compare effort between methods yet.
-- Results are **not manifested runs**: no git commit, lock hash, hardware or memory is recorded.
+- A result obtained by calling the estimator directly is **not a recorded run**. See *Run records* below.
 - Import it by its full name; it needs SciPy.
 
 Details: [E8 plan](../docs/research/e8-monte-carlo-implementation-plan.md). The example uses case A of the worked example, whose exact values are 5.888617 (R1), 0.137673 (R2, R3, R5) and 1.376734 (R4). Output shown for NumPy 2.5.5; another NumPy version may draw different numbers.
@@ -351,6 +357,31 @@ for name, estimator in estimators.items():
 # stratified 0.1384 0.1378 0.1389
 # importance 0.1372 0.1361 0.1384
 ```
+
+## Run records
+
+A **recorded run** has a manifest: configuration, inputs, code version, method, seed, hardware, cost, results and labels. Only runs made with `record` are recorded; calling an estimator from Python writes nothing.
+
+From the repository root:
+
+```powershell
+cd engine\src
+..\..\backend\.venv\Scripts\python.exe -m quantumrisk.tracking record ..\examples\run_case_a_monte_carlo.json
+cd ..\..
+powershell -ExecutionPolicy Bypass -File scripts\reproduce.ps1 <run id>
+```
+
+Records go to `var/runs/` (ignored by git). Replay exit codes: `0` identical, `1` results differ, `2` error.
+
+Rules to know:
+- **Commit before recording a run you want to keep.** With uncommitted changes the commit does not identify the code; the manifest says so and stores a source fingerprint, which cannot bring the code back.
+- Only **synthetic** inputs are accepted. A manifest contains a copy of the input data.
+- A manifest detects careless edits. **It is not tamper-proof**: its fingerprint can be recomputed.
+- Replay compares results **exactly**. Another machine or other package versions may differ slightly; no tolerance is defined.
+- Peak memory is the Windows peak working set and **includes Python and its libraries**.
+- There is **no dependency lock file**, no query definition and no error against a reference.
+
+Specification format and manifest fields: [run records plan](../docs/research/run-records-implementation-plan.md).
 
 ## Running the tests (Windows)
 

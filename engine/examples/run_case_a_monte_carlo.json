@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "title": "Synthetic worked example, case A, Monte Carlo",
+  "parent_experiment": null,
+  "problem_id": "synthetic-example",
+  "unit": {"currency": "XTS", "value": "1"},
+  "model": {
+    "type": "shock",
+    "term_years": 1,
+    "source": "synthetic example",
+    "licence": "made-up data; no licence needed",
+    "synthetic": true,
+    "names": ["A", "B"],
+    "rates": {
+      "first_own": {"value": 0.2, "period_years": 1},
+      "second_own": {"value": 0.3, "period_years": 1},
+      "shared": {"value": 0.1, "period_years": 1}
+    },
+    "first_payouts": [[10, 1.0]],
+    "second_payouts": [[10, 1.0]],
+    "shared_payouts": [[10, 10, 1.0]],
+    "caps": [10, 10]
+  },
+  "bonds": [{"name": "A", "principal": 10}, {"name": "B", "principal": 10}],
+  "threshold": 10,
+  "method": {
+    "type": "monte_carlo",
+    "probability_interval": "clopper_pearson",
+    "amount_interval": "student_t_iid",
+    "confidence_level": 0.95
+  },
+  "budget": {"samples": 100000, "replicates": 5},
+  "root_seed": 1
+}

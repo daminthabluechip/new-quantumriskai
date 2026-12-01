@@ -20,7 +20,8 @@ This repository contains the **application foundation and ten engine steps: core
 | Engine simulation: plain Monte Carlo for **synthetic** models (**not an ADB reproduction**) | Implemented (step E8); not connected to the backend |
 | Engine quasi-random simulation: scrambled Sobol for **synthetic** models (**not an ADB reproduction**) | Implemented (step E9); not connected to the backend |
 | Engine variance reduction: stratified and importance sampling for **synthetic** models (**not an ADB reproduction**) | Implemented (step E10); not connected to the backend |
-| **Rest of the engine** (quantum-inspired engine, run records, comparisons) | **Not implemented** |
+| Run records: a manifest and exact replay for synthetic engine runs | Implemented |
+| **Rest of the engine** (quantum-inspired engine, comparisons) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |
 
