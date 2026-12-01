@@ -28,7 +28,9 @@ PROTOCOL_KEYS = ("schema_version", "title", "status", "approval", "query_definit
                  "max_reference_width_fraction", "confidence_level")
 STUDY_KEYS = ("schema_version", "title", "problem_id", "unit", "model", "bonds", "threshold", "reference",
               "methods")
-SAMPLING_METHODS = ("monte_carlo", "scrambled_sobol", "stratified", "importance")
+SAMPLING_METHODS = ("monte_carlo", "scrambled_sobol", "stratified", "importance", "tensor_train")
+# The quantum-inspired (classical) method; for it a budget is the total allowance, training included.
+TENSOR_TRAIN = "tensor_train"
 MAX_SEED = 2**63
 # Calibration runs use streams that no main run uses.
 CALIBRATION_SEED_OFFSET = 2**64

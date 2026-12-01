@@ -63,6 +63,7 @@ from quantumrisk.engines.classical.samplers import (
     CombinedLossSampler,
     ShockLossSampler,
     TableLossSampler,
+    UnitLossSampler,
     full_table_cells,
 )
 
@@ -151,7 +152,7 @@ class MonteCarloEstimator:
         problem_id: str,
     ) -> EstimateResult:
         """One run of exactly ``samples`` draws. Pass ``threshold=None`` if T is unknown."""
-        if not isinstance(sampler, (ShockLossSampler, TableLossSampler, CombinedLossSampler)):
+        if not isinstance(sampler, (ShockLossSampler, TableLossSampler, CombinedLossSampler, UnitLossSampler)):
             raise EngineValidationError("sampler", f"must be a loss sampler, got {type(sampler).__name__}")
         require_bond_pair(bonds)
         require_same_unit("sampler", sampler.unit, bonds)

@@ -26,8 +26,8 @@ from quantumrisk.core import (
 from quantumrisk.core.validation import require_identifier, require_int
 
 SCHEMA_VERSION = 1
-METHODS = ("exact", "monte_carlo", "scrambled_sobol", "stratified", "importance")
-MODEL_TYPES = ("shock", "table", "combined")
+METHODS = ("exact", "monte_carlo", "scrambled_sobol", "stratified", "importance", "tensor_train")
+MODEL_TYPES = ("shock", "table", "combined", "units")
 MAX_REPLICATES = 10_000
 
 TOP_KEYS = ("schema_version", "title", "parent_experiment", "problem_id", "unit", "model", "bonds",
@@ -37,6 +37,7 @@ MODEL_KEYS = {
     "shock": (*LEAF_KEYS, "rates", "first_payouts", "second_payouts", "shared_payouts", "caps"),
     "table": (*LEAF_KEYS, "cells"),
     "combined": ("type", "first", "second", "caps"),
+    "units": (*LEAF_KEYS, "weights", "conditionals", "unit_bond", "payouts", "caps"),
 }
 METHOD_KEYS = {
     "exact": ("type", "count_limits"),
@@ -45,6 +46,8 @@ METHOD_KEYS = {
     "stratified": ("type", "strata", "allocation", "minimum_per_stratum", "neyman_target",
                    "pilot_per_stratum", "confidence_level"),
     "importance": ("type", "proposal", "defensive_weight", "proposal_tuning_samples", "confidence_level"),
+    "tensor_train": ("type", "max_rank", "relative_tolerance", "sweeps", "tail_boost", "tail_level",
+                     "defensive_weight", "confidence_level"),
 }
 
 
@@ -147,9 +150,30 @@ def build_sampler(model: dict, unit: MoneyUnit):
         )
     if model["type"] == "table":
         return TableLossSampler(build_term_state(model, unit, None))
+    if model["type"] == "units":
+        return _unit_sampler(model, unit)
     names = _names("model.names", model["names"])
     shock_model, first, second, shared = _shock_parts(model, unit, names)
     return ShockLossSampler(shock_model, names, first, second, shared, _caps("model.caps", model["caps"], unit))
+
+
+def _unit_sampler(model: dict, unit: MoneyUnit):
+    from quantumrisk.core import Dimension, StateSpace
+    from quantumrisk.engines.classical.samplers import UnitLossSampler
+    from quantumrisk.models.state_models import LatentMixtureModel
+
+    tables = _require_list("model.conditionals", model["conditionals"])
+    payouts = _require_list("model.payouts", model["payouts"], len(tables))
+    for row in payouts:
+        for amount in _require_list("model.payouts", row):
+            require_int("model.payouts", amount, minimum=0)
+    space = StateSpace(tuple(Dimension(f"u{i}", len(row)) for i, row in enumerate(payouts)))
+    mixture = LatentMixtureModel(space, model["weights"], [np.array(t) for t in tables], model["source"], True)
+    return UnitLossSampler(
+        mixture, _names("model.names", model["names"]), unit, Duration(model["term_years"]),
+        tuple(_require_list("model.unit_bond", model["unit_bond"], len(tables))),
+        tuple(np.array(row, dtype=np.int64) for row in payouts), _caps("model.caps", model["caps"], unit),
+    )
 
 
 def _shock_parts(model: dict, unit: MoneyUnit, names: tuple[str, str]):
@@ -189,6 +213,14 @@ def build_term_state(model: dict, unit: MoneyUnit, count_limits: Any):
         names = _names("model.names", model["names"])
         joint = _joint("model.cells", model["cells"], names)
         return term_state_from_joint(joint, unit, Duration(model["term_years"]), model["source"], True)
+    if model["type"] == "units":
+        from quantumrisk.models.term_state.unit_losses import unit_mixture_term_state
+
+        sampler = _unit_sampler(model, unit)
+        return unit_mixture_term_state(
+            sampler.model, sampler.unit_bond, sampler.payouts, tuple(c.amount for c in sampler.caps),
+            sampler.names, unit, sampler.term,
+        )
     if model["type"] == "combined":
         return add_independent_losses(
             build_term_state(model["first"], unit, count_limits),
@@ -211,7 +243,13 @@ def build_estimator(method: dict, sampler, unit: MoneyUnit):
     from quantumrisk.engines.classical.monte_carlo import MonteCarloEstimator
     from quantumrisk.engines.classical.samplers import TableLossSampler
     from quantumrisk.engines.classical.sobol import ScrambledSobolEstimator
-    from quantumrisk.engines.classical.stratified import Allocation, CellStrata, CountStrata, StratifiedEstimator
+    from quantumrisk.engines.classical.stratified import (
+        Allocation,
+        CellStrata,
+        CountStrata,
+        RegimeStrata,
+        StratifiedEstimator,
+    )
 
     kind = method["type"]
     level = require_confidence_level(method["confidence_level"])
@@ -219,6 +257,13 @@ def build_estimator(method: dict, sampler, unit: MoneyUnit):
         return MonteCarloEstimator(
             _enum("method.probability_interval", IntervalMethod, method["probability_interval"]),
             _enum("method.amount_interval", IntervalMethod, method["amount_interval"]), level,
+        ), level
+    if kind == "tensor_train":
+        from quantumrisk.engines.quantum_inspired.pipeline import TensorTrainPipeline
+
+        return TensorTrainPipeline(
+            method["max_rank"], method["relative_tolerance"], method["sweeps"], method["tail_boost"],
+            method["tail_level"], method["defensive_weight"], level,
         ), level
     if kind == "scrambled_sobol":
         limits = method["count_limits"]
@@ -233,7 +278,10 @@ def build_estimator(method: dict, sampler, unit: MoneyUnit):
         ), level
 
     strata_data = method["strata"]
-    if isinstance(strata_data, dict) and strata_data.get("kind") == "count":
+    if isinstance(strata_data, dict) and strata_data.get("kind") == "regime":
+        require_keys("method.strata", strata_data, ("kind",))
+        strata = RegimeStrata()
+    elif isinstance(strata_data, dict) and strata_data.get("kind") == "count":
         require_keys("method.strata", strata_data, ("kind", "count", "top"))
         strata = CountStrata(strata_data["count"], strata_data["top"])
     elif isinstance(strata_data, dict) and strata_data.get("kind") == "cells":
@@ -242,7 +290,7 @@ def build_estimator(method: dict, sampler, unit: MoneyUnit):
             raise EngineValidationError("method.strata", "cell strata need a table model")
         strata = CellStrata(_labels(strata_data["labels"], sampler))
     else:
-        raise EngineValidationError("method.strata.kind", "must be 'count' or 'cells'")
+        raise EngineValidationError("method.strata.kind", "must be 'count', 'cells' or 'regime'")
     target = method["neyman_target"]
     return StratifiedEstimator(
         strata, _enum("method.allocation", Allocation, method["allocation"]), method["minimum_per_stratum"],
@@ -313,7 +361,9 @@ def parse_spec(data: Any) -> RunSpec:
         return RunSpec(data, unit, bonds, threshold, kind, None, None, None)
     budget = require_keys("budget", data["budget"], ("samples", "replicates"))
     samples = require_int("budget.samples", budget["samples"], minimum=1)
-    minimum = 2 if kind in ("scrambled_sobol", "stratified") else 1
+    if kind == "tensor_train" and data["model"]["type"] != "units":
+        raise EngineValidationError("method", "the tensor train needs a model of type 'units'")
+    minimum = 2 if kind in ("scrambled_sobol", "stratified", "tensor_train") else 1
     replicates = require_int("budget.replicates", budget["replicates"], minimum=minimum, maximum=MAX_REPLICATES)
     seed = require_int("root_seed", data["root_seed"], minimum=0)
     return RunSpec(data, unit, bonds, threshold, kind, samples, replicates, seed)

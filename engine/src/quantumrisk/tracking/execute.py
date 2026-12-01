@@ -46,6 +46,9 @@ def _load_engine(method: str) -> None:
     if method != "exact":
         modules += [f"quantumrisk.engines.classical.{name}" for name in
                     ("monte_carlo", "sobol", "stratified", "importance", "replicates")]
+    if method == "tensor_train":
+        modules.append("quantumrisk.engines.quantum_inspired.pipeline")
+    modules += ["quantumrisk.models.state_models", "quantumrisk.models.term_state.unit_losses"]
     for name in modules:
         importlib.import_module(name)
 
@@ -118,7 +121,13 @@ def _sampling(spec: RunSpec) -> dict:
             "streams": [list(r.stream_key) for r in runs],
         },
         "counts": {
-            "samples_drawn": sum(r.samples_drawn for r in runs), "probability_model_calls": 0,
+            "samples_drawn": sum(r.samples_drawn for r in runs),
+            # The tensor train reads p through the ProbabilityModel interface; its calls are not kept.
+            "probability_model_calls": None if spec.method == "tensor_train" else 0,
+            "training_probability_model_evaluations": (
+                sum(r.training_access.model_probabilities_computed for r in runs)
+                if spec.method == "tensor_train" else 0
+            ),
             "probability_model_evaluations": sum(r.probability_model_evaluations for r in runs),
             "pilot_samples": pilot, "declared_proposal_tuning_samples": tuning,
             "query_definition": QUERY_DEFINITION,

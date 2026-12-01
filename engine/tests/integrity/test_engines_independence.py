@@ -29,6 +29,10 @@ def test_only_the_planned_modules_exist() -> None:
         "__init__.py", "classical/__init__.py", "classical/event_payouts.py", "classical/exact.py",
         "classical/importance.py", "classical/monte_carlo.py", "classical/replicates.py", "classical/samplers.py",
         "classical/sobol.py", "classical/stratified.py",
+        # Tensor train (planned edit)
+        "quantum_inspired/__init__.py", "quantum_inspired/born_mps.py", "quantum_inspired/construction.py",
+        "quantum_inspired/contraction.py", "quantum_inspired/diagnostics.py", "quantum_inspired/estimator.py",
+        "quantum_inspired/pipeline.py", "quantum_inspired/problem.py",
     ]
 
 
@@ -40,6 +44,8 @@ EXTRA_ALLOWED = {
     "importance.py": ("quantumrisk.analytics.intervals",),
     "replicates.py": ("quantumrisk.analytics.intervals",),
     "stratified.py": ("quantumrisk.analytics.intervals",),
+    "estimator.py": ("quantumrisk.analytics.intervals",),  # tensor train (planned edit)
+    "pipeline.py": ("quantumrisk.analytics.intervals",),  # tensor-train comparison
 }
 
 
@@ -74,7 +80,10 @@ def test_lower_layers_never_import_engines() -> None:
 def test_the_exact_engine_uses_no_randomness() -> None:
     # E8 edit: the Monte Carlo files are excluded here; their randomness rules are in
     # test_monte_carlo_independence.py.
-    sampling = {"monte_carlo.py", "samplers.py", "sobol.py", "importance.py", "stratified.py"}
+    # Tensor train (planned edit): born_mps samples, construction picks starting rows, estimator draws.
+    sampling = {"monte_carlo.py", "samplers.py", "sobol.py", "importance.py", "stratified.py",
+                "born_mps.py", "construction.py", "estimator.py",
+                "pipeline.py"}  # tensor-train comparison: derives each replicate's construction seed
     exact_files = [p for p in FILES if p.name not in sampling]
     for path in [*exact_files, SRC_ROOT / "quantumrisk" / "models" / "term_state" / "joint_losses.py"]:
         text = path.read_text(encoding="utf-8")

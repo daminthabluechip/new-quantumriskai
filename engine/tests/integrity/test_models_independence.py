@@ -16,7 +16,9 @@ def test_only_the_planned_modules_exist() -> None:
         "__init__.py",
         "dependence/__init__.py", "dependence/common_shock.py", "dependence/joint.py", "dependence/thinning.py",
         "hazard/__init__.py", "hazard/compound.py", "hazard/exceedance.py", "hazard/poisson.py",
+        "state_models.py",  # tensor train (planned edit)
         "term_state/__init__.py", "term_state/convolution.py", "term_state/joint_losses.py",
+        "term_state/unit_losses.py",  # tensor-train comparison
     ]
 
 
@@ -59,6 +61,13 @@ def test_payout_never_imports_models() -> None:
 
 
 def test_no_random_numbers() -> None:
-    for path in FILES:
+    # Tensor train (planned edit): state_models.py can draw states; it is checked separately below.
+    for path in [p for p in FILES if p.name != "state_models.py"]:
         text = path.read_text(encoding="utf-8")
         assert "random" not in text.lower() and "SeedManager" not in text, path.name
+
+
+def test_state_models_draw_only_from_a_generator_the_caller_supplies() -> None:
+    text = (MODELS_ROOT / "state_models.py").read_text(encoding="utf-8")
+    assert "SeedManager" not in text and "default_rng" not in text and "np.random.seed" not in text
+    assert text.count("np.random.") == text.count("np.random.Generator")

@@ -115,7 +115,8 @@ def record_run(specification: dict, runs_directory: Path, timeout: float = DEFAU
             "training": {
                 "pilot_samples": counts["pilot_samples"],
                 "declared_proposal_tuning_samples": counts["declared_proposal_tuning_samples"],
-                "probability_model_evaluations": 0, "seconds": None,
+                "probability_model_evaluations": counts.get("training_probability_model_evaluations", 0),
+                "seconds": None,
                 "model_access": counts["access"]["training"],
                 "note": "Not timed separately; pilot draws are inside the run time.",
             },
@@ -126,8 +127,9 @@ def record_run(specification: dict, runs_directory: Path, timeout: float = DEFAU
                 "query_definition": counts["query_definition"],
                 "model_access": counts["access"]["inference"],
                 "access_note": (
-                    "probability_model_evaluations counts calls through the ProbabilityModel interface only "
-                    "(none are made). See model_access, which the estimators report themselves."
+                    "probability_model_evaluations counts states evaluated through the ProbabilityModel "
+                    "interface only (the classical samplers do not use it). See model_access, which the "
+                    "estimators report themselves."
                 ),
             },
         },

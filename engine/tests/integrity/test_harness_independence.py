@@ -21,7 +21,7 @@ def imports(path) -> set[str]:
 
 def test_only_the_planned_modules_exist() -> None:
     assert [p.name for p in HARNESS] == [
-        "__init__.py", "__main__.py", "accuracy_range.py", "compare.py", "protocol.py",
+        "__init__.py", "__main__.py", "accuracy_range.py", "compare.py", "criterion.py", "protocol.py",
     ]
 
 

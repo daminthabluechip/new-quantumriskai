@@ -50,6 +50,7 @@ from quantumrisk.engines.classical.replicates import (
 from quantumrisk.engines.classical.samplers import (
     ShockLossSampler,
     TableLossSampler,
+    UnitLossSampler,
     full_table_cells,
     inverse_cdf,
 )
@@ -70,10 +71,24 @@ def effective_sample_size(weights: Any) -> float:
 
 
 def _require_compatible(base: Any, proposal: Any) -> None:
-    if type(base) is not type(proposal) or not isinstance(base, (ShockLossSampler, TableLossSampler)):
+    if type(base) is not type(proposal) or not isinstance(base, (ShockLossSampler, TableLossSampler, UnitLossSampler)):
         raise EngineValidationError("proposal", "must be the same kind of sampler as the model (shock or table)")
     if base.names != proposal.names or base.unit != proposal.unit or base.term != proposal.term:
         raise EngineValidationError("proposal", "names, unit and term must match the model")
+    if isinstance(base, UnitLossSampler):
+        same_payouts = base.unit_bond == proposal.unit_bond and base.caps == proposal.caps and all(
+            np.array_equal(a, b) for a, b in zip(base.payouts, proposal.payouts)
+        )
+        if base.model.state_space.shape != proposal.model.state_space.shape or not same_payouts:
+            raise EngineValidationError("proposal", "units, payouts and caps must match the model")
+        pairs = [(base.model.weights, proposal.model.weights),
+                 *zip(base.model.conditionals, proposal.model.conditionals)]
+        # Zero exactly where the model is zero, regime by regime: then q > 0 wherever p > 0.
+        if any(p.shape != q.shape or not np.array_equal(p > 0, q > 0) for p, q in pairs):
+            raise EngineValidationError(
+                "proposal", "needs the same regimes, with zero probability exactly where the model has zero"
+            )
+        return
     if isinstance(base, TableLossSampler):
         if base.state.joint.shape != proposal.state.joint.shape:
             raise EngineValidationError("proposal", "must use the same grid as the model")
@@ -120,6 +135,13 @@ def _log_ratio(draw: Any, base: ShockLossSampler, proposal: ShockLossSampler, si
     return result
 
 
+def _unit_draw(source: Any, count: int, rng: np.random.Generator, base: Any, proposal: Any):
+    """(losses, log q/p) for states drawn from ``source``, using each whole-state probability."""
+    states = source.model.sample(count, rng)
+    ratio = np.log(proposal.model.probability(states)) - np.log(base.model.probability(states))
+    return source.losses(states), ratio
+
+
 def mixture_weights(log_ratio: npt.NDArray[np.float64], defensive_weight: float) -> npt.NDArray[np.float64]:
     """``p / (a p + (1 - a) q) = 1 / (a + (1 - a) q/p)``, from ``log(q/p)``."""
     if defensive_weight == 1.0:
@@ -147,13 +169,13 @@ class ImportanceDetails:
 class ImportanceEstimator:
     """``proposal`` is a sampler of the same kind as the model. All three settings are required."""
 
-    proposal: ShockLossSampler | TableLossSampler
+    proposal: ShockLossSampler | TableLossSampler | UnitLossSampler
     defensive_weight: float  # a, in [0, 1]
     proposal_tuning_samples: int  # draws the caller spent choosing the proposal
     confidence_level: float = DEFAULT_CONFIDENCE_LEVEL
 
     def __post_init__(self) -> None:
-        if not isinstance(self.proposal, (ShockLossSampler, TableLossSampler)):
+        if not isinstance(self.proposal, (ShockLossSampler, TableLossSampler, UnitLossSampler)):
             raise EngineValidationError("proposal", "must be a ShockLossSampler or a TableLossSampler")
         object.__setattr__(self, "defensive_weight", require_probability("defensive_weight", self.defensive_weight))
         require_int("proposal_tuning_samples", self.proposal_tuning_samples, minimum=0)
@@ -233,8 +255,11 @@ class ImportanceEstimator:
                 parts = []
                 for source, count in ((sampler, from_model), (self.proposal, size - from_model)):
                     if count:
-                        draw = source.draw(count, rng)
-                        parts.append((draw.losses, _log_ratio(draw, sampler, self.proposal, count)))
+                        if isinstance(source, UnitLossSampler):
+                            parts.append(_unit_draw(source, count, rng, sampler, self.proposal))
+                        else:
+                            draw = source.draw(count, rng)
+                            parts.append((draw.losses, _log_ratio(draw, sampler, self.proposal, count)))
                         scored += count
                 losses = tuple(np.concatenate([part[0][i] for part in parts]) for i in range(2))
                 weights = mixture_weights(np.concatenate([part[1] for part in parts]), alpha)

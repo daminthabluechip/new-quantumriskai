@@ -16,9 +16,10 @@ import numpy as np
 import numpy.typing as npt
 
 from quantumrisk.core import Duration, EngineValidationError, Money, MoneyUnit, UnitMismatchError, config_hash
-from quantumrisk.core.validation import require_identifier, require_int
+from quantumrisk.core.validation import readonly_copy, require_identifier, require_int, require_int64_array
 from quantumrisk.models.dependence import CommonShockModel
 from quantumrisk.models.hazard import EventAmount
+from quantumrisk.models.state_models import LatentMixtureModel
 from quantumrisk.models.term_state.joint_losses import SharedEventAmounts, TermState, money_quantity
 
 MAX_CAP = 2**52
@@ -256,6 +257,59 @@ class TableLossSampler:
         cells = inverse_cdf(np.cumsum(table.ravel()), _require_rng(rng).random(n))
         rows, columns = np.divmod(cells, table.shape[1])
         return self.state.joint.axes[0][rows], self.state.joint.axes[1][columns]
+
+
+@dataclass(frozen=True, eq=False)
+class UnitLossSampler:
+    """SYNTHETIC multi-unit mixture model: each unit pays one bond; payouts are added and capped."""
+
+    model: LatentMixtureModel
+    names: tuple[str, str]
+    unit: MoneyUnit
+    term: Duration
+    unit_bond: tuple[int, ...]
+    payouts: tuple[npt.NDArray[np.int64], ...]
+    caps: tuple[Money, Money]
+    source: str = field(init=False)
+    synthetic: bool = field(init=False)
+    assumptions: tuple[str, ...] = field(init=False)
+    model_hash: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.model, LatentMixtureModel):
+            raise EngineValidationError("model", "must be a LatentMixtureModel")
+        names = _require_names(self.names)
+        _, _, unit = _require_caps(self.caps)
+        if not isinstance(self.unit, MoneyUnit) or unit != self.unit or not isinstance(self.term, Duration):
+            raise UnitMismatchError("a unit matching the caps, and a Duration, are required")
+        shape = self.model.state_space.shape
+        bonds = tuple(require_int("unit_bond", b, minimum=0, maximum=1) for b in self.unit_bond)
+        payouts = tuple(readonly_copy(require_int64_array("payouts", p, ndim=1)) for p in self.payouts)
+        if len(bonds) != len(shape) or len(payouts) != len(shape) or any(
+            p.size != size or p.min() < 0 or p.max() > MAX_CAP for p, size in zip(payouts, shape)
+        ):
+            raise EngineValidationError("payouts", "need a bond and one amount in 0 .. 2**52 per level, per unit")
+        for key, value in (
+            ("names", names), ("unit_bond", bonds), ("payouts", payouts), ("caps", tuple(self.caps)),
+            ("source", self.model.source), ("synthetic", self.model.synthetic),
+            ("assumptions", ("Synthetic multi-unit model; not the ADB model.",
+                             "Unit payouts are added per bond and capped.")),
+            ("model_hash", config_hash({
+                "kind": "unit_sampler", "model": self.model.model_hash, "names": list(names), "unit": self.unit,
+                "term": self.term, "unit_bond": list(bonds), "payouts": list(payouts), "caps": list(self.caps),
+            })),
+        ):
+            object.__setattr__(self, key, value)
+
+    def losses(self, states: npt.NDArray[np.int64]) -> Losses:
+        totals = [np.zeros(states.shape[0], dtype=np.int64), np.zeros(states.shape[0], dtype=np.int64)]
+        for unit, (bond, values) in enumerate(zip(self.unit_bond, self.payouts)):
+            cap = self.caps[bond].amount
+            totals[bond] = np.minimum(totals[bond] + np.minimum(values[states[:, unit]], cap), cap)
+        return totals[0], totals[1]
+
+    def sample(self, count: int, rng: np.random.Generator) -> Losses:
+        return self.losses(self.model.sample(_require_count(count), _require_rng(rng)))
 
 
 @dataclass(frozen=True, eq=False)

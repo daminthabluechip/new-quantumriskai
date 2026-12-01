@@ -57,6 +57,7 @@ from quantumrisk.engines.classical.samplers import (
     CombinedLossSampler,
     ShockLossSampler,
     TableLossSampler,
+    UnitLossSampler,
     full_table_cells,
     inverse_cdf,
 )
@@ -80,7 +81,7 @@ class LossMapping:
     """A fixed-dimension map from points in [0, 1)^d to the two bond losses (F-S2)."""
 
     def __init__(self, sampler: Any, count_limits: tuple[int, int, int] | None) -> None:
-        if not isinstance(sampler, (ShockLossSampler, TableLossSampler, CombinedLossSampler)):
+        if not isinstance(sampler, (ShockLossSampler, TableLossSampler, CombinedLossSampler, UnitLossSampler)):
             raise EngineValidationError("sampler", f"must be a loss sampler, got {type(sampler).__name__}")
         self._sampler = sampler
         has_counts = _has_counts(sampler)
@@ -115,6 +116,8 @@ def _has_counts(sampler: Any) -> bool:
 def _dimension(sampler: Any, limits: Any) -> int:
     if isinstance(sampler, TableLossSampler):
         return 1
+    if isinstance(sampler, UnitLossSampler):
+        return 1 + sampler.model.state_space.ndim  # the regime, then one input per unit
     if isinstance(sampler, CombinedLossSampler):
         return _dimension(sampler.first, limits) + _dimension(sampler.second, limits)
     return 3 + sum(limits)
@@ -134,6 +137,8 @@ def _slots(limits: tuple[int, int, int]):
 def _layout(sampler: Any, limits: Any) -> tuple[str, ...]:
     if isinstance(sampler, TableLossSampler):
         return ("table cell (row-major: first bond, second bond)",)
+    if isinstance(sampler, UnitLossSampler):
+        return ("regime", *(f"level of {name}" for name in sampler.model.state_space.names))
     if isinstance(sampler, CombinedLossSampler):
         return _layout(sampler.first, limits) + _layout(sampler.second, limits)
     return ("count shared", "count first", "count second") + tuple(
@@ -143,7 +148,7 @@ def _layout(sampler: Any, limits: Any) -> tuple[str, ...]:
 
 def _truncation(sampler: Any, limits: Any) -> float:
     """P(any event count exceeds its limit), built without subtracting from 1."""
-    if isinstance(sampler, TableLossSampler):
+    if isinstance(sampler, (TableLossSampler, UnitLossSampler)):
         return 0.0
     if isinstance(sampler, CombinedLossSampler):
         a, b = _truncation(sampler.first, limits), _truncation(sampler.second, limits)
@@ -166,6 +171,9 @@ def _map(sampler: Any, u: npt.NDArray[np.float64], limits: Any):
         table = sampler.state.joint.probabilities
         rows, columns = np.divmod(inverse_cdf(np.cumsum(table.ravel()), u[:, 0]), table.shape[1])
         return sampler.state.joint.axes[0][rows], sampler.state.joint.axes[1][columns]
+    if isinstance(sampler, UnitLossSampler):
+        regimes = sampler.model.regimes_from_uniforms(u[:, 0])
+        return sampler.losses(sampler.model.levels_from_uniforms(regimes, u[:, 1:]))
     if isinstance(sampler, CombinedLossSampler):
         split = _dimension(sampler.first, limits)
         a1, a2 = _map(sampler.first, u[:, :split], limits)

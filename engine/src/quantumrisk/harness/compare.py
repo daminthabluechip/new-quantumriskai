@@ -24,6 +24,7 @@ from quantumrisk.harness.accuracy_range import accuracy_status, error_ranges, in
 from quantumrisk.harness.protocol import (
     CALIBRATION_SEED_OFFSET,
     Protocol,
+    TENSOR_TRAIN,
     Study,
     parse_protocol,
     parse_study,
@@ -43,10 +44,15 @@ LABELS = {
 NOTES = (
     "No ranking or winner is produced.",
     "Equal time is approximate: only entries inside the protocol's time range are marked as matched.",
-    "No quantum or quantum-inspired method is included; nothing here is evidence of quantum advantage.",
     "Equal-query matching is not done: simulations or wall time are matched, and queries are reported.",
     "Access counts are reported by the estimators themselves.",
     "A caller's proposal-tuning cost is only what the caller declared; it is not checked.",
+)
+NO_QUANTUM = "No quantum or quantum-inspired method is included; nothing here is evidence of quantum advantage."
+WITH_TENSOR_TRAIN = (
+    "The tensor train is a CLASSICAL, quantum-inspired method. No quantum hardware is used, and nothing here is "
+    "evidence of quantum advantage.",
+    "For the tensor train, 'sims/run' is the total allowance: construction queries come out of it first.",
 )
 
 
@@ -122,7 +128,8 @@ class _Session:
             "method": label, "method_type": settings["type"], "budget": {"type": kind, "value": budget},
             "status": "not_run", "reason": None, "run_id": None, "manifest_sha256": None,
             "samples_per_replicate": None, "charged_tuning_samples_per_replicate": charged_tuning(settings),
-            "calibration_run_ids": [], "fraction_of_wall_budget_used": None, "time_matched": None, "access": None, "queries_per_replicate": None, "wall_seconds_per_replicate": None,
+            "calibration_run_ids": [], "fraction_of_wall_budget_used": None, "time_matched": None, "access": None,
+            "queries_per_replicate": None, "wall_seconds_per_replicate": None, "mean_draws_per_replicate": None,
             "peak_memory_bytes": None, "raw_targets": None,
         }
         try:
@@ -153,6 +160,7 @@ class _Session:
         entry.update(
             status="run", run_id=run_id, manifest_sha256=manifest["manifest_sha256"],
             samples_per_replicate=samples, access=access,
+            mean_draws_per_replicate=cost["inference"]["samples_drawn"] / self.protocol.replicates,
             # The protocol's query definition: histories whose probability was computed, counted for each
             # model, averaged over the replicates. ("access" holds the totals over all replicates.)
             queries_per_replicate=(
@@ -250,7 +258,10 @@ def compare(
         "report_version": REPORT_VERSION,
         "identity": {"report_id": identifier, "created_utc": created.isoformat(), "title": study.data["title"]},
         "label": LABELS[protocol.status],
-        "notes": list(NOTES),
+        "notes": list(NOTES) + (
+            list(WITH_TENSOR_TRAIN) if any(m["settings"]["type"] == TENSOR_TRAIN for m in study.data["methods"])
+            else [NO_QUANTUM]
+        ),
         "protocol": {"status": protocol.status, "content": protocol.data,
                      "sha256": environment.sha256_json(protocol.data)},
         "study": {"content": study.data, "sha256": environment.sha256_json(study.data)},
@@ -299,7 +310,7 @@ def render_table(report: dict) -> str:
         if bounds["status"] == "not_computed":
             continue
         lines.append(f"{name}   reference [{bounds['lower']:.6g}, {bounds['upper']:.6g}]")
-        lines.append(f"  {'method':<22}{'budget':<22}{'draws/run':>10}{'queries/run':>12}{'s/run':>9}"
+        lines.append(f"  {'method':<22}{'budget':<22}{'sims/run':>10}{'queries/run':>12}{'s/run':>9}"
                      f"{'mean':>11}{'RMSE range':>24}  status")
         for entry in report["entries"]:
             budget = f"{entry['budget']['type']}={entry['budget']['value']}"

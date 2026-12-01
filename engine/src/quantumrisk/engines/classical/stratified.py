@@ -42,6 +42,7 @@ from quantumrisk.engines.classical.samplers import (
     COUNT_KINDS,
     ShockLossSampler,
     TableLossSampler,
+    UnitLossSampler,
     full_table_cells,
     inverse_cdf,
 )
@@ -68,6 +69,11 @@ class CountStrata:
         if self.kind not in COUNT_KINDS:
             raise EngineValidationError("kind", f"must be one of {COUNT_KINDS}")
         object.__setattr__(self, "top", require_int("top", self.top, minimum=1, maximum=MAX_TOP))
+
+
+@dataclass(frozen=True, slots=True)
+class RegimeStrata:
+    """One stratum per hidden regime of a multi-unit mixture model, with the regime weights."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -117,6 +123,12 @@ class _Bound:
             weights.append(poisson_tail(mean, strata.top - 1) if self.open_cdf is not None else 0.0)
             self.names = tuple(f"{strata.kind}={h}" for h in range(strata.top)) + (f"{strata.kind}>={strata.top}",)
             self.description = {"kind": "count", "count": strata.kind, "top": strata.top}
+        elif isinstance(strata, RegimeStrata):
+            if not isinstance(sampler, UnitLossSampler):
+                raise EngineValidationError("strata", "RegimeStrata need a UnitLossSampler")
+            weights = [float(w) for w in sampler.model.weights]
+            self.names = tuple(f"regime={k}" for k in range(len(weights)))
+            self.description = {"kind": "regime"}
         elif isinstance(strata, CellStrata):
             if not isinstance(sampler, TableLossSampler):
                 raise EngineValidationError("strata", "CellStrata need a TableLossSampler")
@@ -138,6 +150,8 @@ class _Bound:
         self.weights = tuple(weights)
 
     def draw(self, stratum: int, count: int, rng: np.random.Generator):
+        if self.description["kind"] == "regime":
+            return self.sampler.losses(self.sampler.model.sample_given_regime(stratum, count, rng))
         if hasattr(self, "cells"):
             cells = self.cells[stratum]
             cumulative = np.cumsum(self.table[cells])
@@ -206,14 +220,14 @@ class StratifiedDetails:
 class StratifiedEstimator:
     """All settings are required. For PROPORTIONAL pass ``None`` for both Neyman settings."""
 
-    strata: CountStrata | CellStrata
+    strata: CountStrata | RegimeStrata | CellStrata
     allocation: Allocation
     minimum_per_stratum: int
     neyman_target: TargetId | None
     pilot_per_stratum: int | None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.strata, (CountStrata, CellStrata)):
+        if not isinstance(self.strata, (CountStrata, RegimeStrata, CellStrata)):
             raise EngineValidationError("strata", "must be CountStrata or CellStrata")
         if not isinstance(self.allocation, Allocation):
             raise EngineValidationError("allocation", "must be an Allocation")

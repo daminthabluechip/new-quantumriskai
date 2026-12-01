@@ -22,7 +22,8 @@ This repository contains the **application foundation and ten engine steps: core
 | Engine variance reduction: stratified and importance sampling for **synthetic** models (**not an ADB reproduction**) | Implemented (step E10); not connected to the backend |
 | Run records: a manifest and exact replay for synthetic engine runs | Implemented |
 | Comparison tool: methods compared under rules read from a file (rules version 1 approved 2 December 2026; draft reports are exploratory) | Implemented, awaiting review |
-| **Rest of the engine** (quantum-inspired engine) | **Not implemented** |
+| Quantum-inspired (**classical**) tensor-train method for synthetic models; **comparison with classical methods prepared but not yet run, no advantage claimed** | Implemented, awaiting review |
+| **Rest of the engine** (ADB model) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |
 

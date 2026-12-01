@@ -18,7 +18,8 @@ A standalone Python package. It imports the standard library and NumPy. SciPy is
 | **E10** | Stratified and importance sampling for **candidate, synthetic** models. Its statistical test limits are **not approved** | **Implemented** |
 | **Run records** | Manifest and replay for synthetic runs | **Implemented** |
 | **Comparison tool** | Model access counts, and comparisons under rules read from a file. Rules version 1 are approved | **Implemented, awaiting review** |
-| Later | Quantum-inspired engine, ADB reproduction | Not implemented |
+| **Tensor train** | Quantum-inspired (**classical**) proposal for **synthetic** multi-unit models, in run records and the comparison tool. **The pre-registered comparison has not been run yet** | **Implemented, awaiting review** |
+| Later | ADB reproduction | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -55,7 +56,8 @@ engine/
   src/quantumrisk/models/
     hazard/          E5: poisson.py, exceedance.py, compound.py (candidate tools)
     dependence/      E6: common_shock.py, joint.py, thinning.py (candidate tools)
-    term_state/      E5: capped convolution; E7: joint_losses.py (additive models only)
+    term_state/      E5: capped convolution; E7: joint_losses.py (additive models only); unit_losses.py
+    state_models.py  synthetic models over several discrete variables
   src/quantumrisk/engines/classical/
     event_payouts.py E7: per-event payouts from severity bins and an additive cover
     exact.py         E7: the five targets, distribution of L, exceedance curve
@@ -65,12 +67,19 @@ engine/
     stratified.py    E10: stratified sampling, proportional or Neyman allocation
     importance.py    E10: importance sampling with a defensive mixture
     replicates.py    E10: result types and combining independent runs
+  src/quantumrisk/engines/quantum_inspired/
+    problem.py, born_mps.py            model with payouts; tensor train q(x) = psi(x)^2 / Z
+    construction.py                    TT-cross, built only through the query counter
+    contraction.py, estimator.py       direct (biased) and reweighted (unbiased) modes
+    pipeline.py                        one replicate: build, then estimate, inside one allowance
+    diagnostics.py                     fidelity by listing every state (never used by the method)
   src/quantumrisk/tracking/
     spec.py, execute.py, worker.py     run a strict JSON specification in a fresh process
     environment.py, memory.py          code, dependency and hardware details; peak memory
     manifest.py, __main__.py           record, check and replay manifests
   src/quantumrisk/harness/
     protocol.py, compare.py            comparisons under rules read from a file
+    criterion.py                       comparison rules version 1, section 5, applied to a report
     accuracy_range.py                  error ranges against a bounded reference
   examples/          example run specification (synthetic)
   tests/
@@ -411,6 +420,98 @@ Rules to know:
 - A method that cannot meet a budget is listed as **not run** with the reason.
 
 Details: [comparison plan](../docs/research/comparison-harness-implementation-plan.md).
+
+**Tensor train against the classical methods.** The study (`examples/comparison_study_units_v1.json`), every method's settings and the way [rules section 5](../docs/research/comparison-rules-v1.md) is applied were fixed in [this plan](../docs/research/tensor-train-comparison-plan.md) before any result. From `engine\src`, **only once**:
+
+```powershell
+..\..\backend\.venv\Scripts\python.exe -m quantumrisk.harness compare ..\examples\comparison_protocol_v1.json ..\examples\comparison_study_units_v1.json
+..\..\backend\.venv\Scripts\python.exe -m quantumrisk.harness criterion <report folder>
+```
+
+## Tensor train (quantum-inspired)
+
+> This is a **classical** algorithm that borrows a form from quantum physics. **No quantum hardware is involved and no advantage is claimed.** It has **not been compared with any other method**. Models are **synthetic**.
+
+`q(x) = psi(x)^2 / Z` approximates the model's `p(x)`. It is built by TT-cross, which reads `p` only through the query counter (training). Two modes:
+
+| Mode | What you get |
+|---|---|
+| `direct_contraction` | Targets **of `q`**: biased, **no error bound, no interval** |
+| `TensorTrainEstimator` | Draws from `a p + (1 - a) q` and reweights. **Unbiased** for any `q`, because `a > 0` is required |
+
+Rules to know:
+- **A close fit overall can be very wrong in the tail.** In the example, rank 2 has total variation 0.009 but gets "both bonds exhausted" wrong by about 530%.
+- **Construction can miss a whole region without warning.** In a two-state test model that rank 2 can hold exactly, 7 of 8 construction seeds missed one state; one missed 90% of the probability. Reweighting stays unbiased, but its variance and standard error can then be poor.
+- **Cost can exceed the exact answer.** On an 81-state test table, full-rank construction used 1,215 queries. In the example, the reweighted run uses 101,440 queries on a model with 59,049 states, so **listing every state would be cheaper**.
+- The example model is highly structured, which favours a tensor train.
+- `diagnostics.fidelity` lists every state. It is a check, **not** an efficiency result.
+- Plain NumPy only. It has **not been validated against quimb** (not installed).
+- Run records and the comparison tool support it, on the model type `units` only. For it, a budget is the **total allowance**: construction queries come out of it, and each replicate builds its own tensor train.
+- **Direct contraction is not part of the comparison.**
+
+Example (synthetic), run from `engine\src`:
+
+```python
+import numpy as np
+
+from quantumrisk.analytics import Bond, BondPair
+from quantumrisk.analytics.targets import TargetId
+from quantumrisk.core import Dimension, Duration, Money, MoneyUnit, StateSpace
+from quantumrisk.engines.quantum_inspired.construction import TrainingSettings, build_proposal
+from quantumrisk.engines.quantum_inspired.diagnostics import fidelity
+from quantumrisk.engines.quantum_inspired.estimator import TensorTrainEstimator
+from quantumrisk.engines.quantum_inspired.problem import StateLossProblem
+from quantumrisk.models.state_models import LatentMixtureModel
+
+# SYNTHETIC: 10 units with 3 levels each and a rare common shock. Not the ADB model.
+unit = MoneyUnit("XTS", "1")
+space = StateSpace(tuple(Dimension(f"u{i}", 3) for i in range(10)))
+calm_and_shock = np.array([[0.97, 0.025, 0.005], [0.55, 0.30, 0.15]])
+model = LatentMixtureModel(space, [0.97, 0.03], [calm_and_shock] * 10, "synthetic example", True)
+problem = StateLossProblem(
+    model, ("A", "B"), unit, Duration(3), tuple(i % 2 for i in range(10)),
+    (np.array([0, 1, 3]),) * 10, (Money(10, unit), Money(10, unit)),
+)
+bonds = BondPair(Bond("A", Money(10, unit)), Bond("B", Money(10, unit)))
+T = Money(8, unit)
+
+print(f"states: {space.size}")
+for rank in (1, 2, 4, 8):
+    proposal = build_proposal(problem, TrainingSettings(rank, 1e-12, 2, 10**6, 0.0, None), construction_seed=1)
+    report = fidelity(proposal, problem, bonds, T, tail_level=12)  # DIAGNOSTIC: lists every state
+    both = report.targets[-1]
+    print(f"rank {rank}: queries {proposal.training_queries:>6}  total variation {report.total_variation:.1e}  "
+          f"both-exhausted relative error {both.relative_error:.1e}")
+
+# A deliberately inexact proposal (rank 2), used with reweighting.
+proposal = build_proposal(problem, TrainingSettings(2, 1e-12, 2, 10**6, 0.0, None), construction_seed=1)
+truth = fidelity(proposal, problem, bonds, T, tail_level=12).targets
+run = TensorTrainEstimator(proposal, defensive_weight=0.25).estimate(
+    problem, bonds, T, samples=100_000, root_seed=7, replicate=0, problem_id="synthetic-tt-example")
+for target, exact in zip(TargetId, truth):
+    entry = run.target(target)
+    print(f"{target.value:<17} exact {exact.under_model:.6f}  q alone {exact.under_approximation:.6f}  "
+          f"reweighted {entry.estimate:.6f} (se {entry.standard_error:.1e})")
+print(f"training queries {run.details.training_queries}, inference queries {run.probability_model_evaluations}")
+```
+
+Output, from running it on the development computer:
+
+```text
+states: 59049
+rank 1: queries    405  total variation 2.8e-02  both-exhausted relative error 1.0e+00
+rank 2: queries   1440  total variation 9.4e-03  both-exhausted relative error 5.3e+00
+rank 4: queries   5040  total variation 7.5e-05  both-exhausted relative error 1.1e-02
+rank 8: queries  15552  total variation 4.6e-16  both-exhausted relative error 5.6e-14
+expected_loss     exact 0.612491  q alone 0.669727  reweighted 0.613830 (se 4.8e-03)
+joint_attachment  exact 0.046414  q alone 0.049642  reweighted 0.046379 (se 6.8e-04)
+exceedance        exact 0.010788  q alone 0.016437  reweighted 0.010723 (se 3.1e-04)
+stop_loss         exact 0.032262  q alone 0.062586  reweighted 0.031891 (se 9.3e-04)
+both_exhausted    exact 0.000008  q alone 0.000051  reweighted 0.000012 (se 4.7e-06)
+training queries 1440, inference queries 100000
+```
+
+Details: [tensor-train plan](../docs/research/tensor-train-implementation-plan.md) and [test plan](../docs/testing/tensor-train-test-plan.md).
 
 ## Running the tests (Windows)
 
