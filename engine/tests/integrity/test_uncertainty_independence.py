@@ -35,6 +35,8 @@ def test_scipy_is_imported_only_by_intervals_and_only_scipy_special() -> None:
         scipy_names = {n for n in imported_modules(path) if n.split(".")[0] == "scipy"}
         if path == ANALYTICS_ROOT / "intervals.py":
             assert scipy_names == {"scipy", "scipy.special"}  # "from scipy import special"
+        elif path == PACKAGE_ROOT / "engines" / "classical" / "sobol.py":  # E9: one more named file
+            assert scipy_names == {"scipy", "scipy.stats", "scipy.stats.qmc"}
         else:
             assert not scipy_names, f"{path.name} imports {scipy_names}"
 

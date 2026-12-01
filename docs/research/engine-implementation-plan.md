@@ -458,4 +458,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E8 update (1 December 2026):** E8 (plain Monte Carlo) is implemented in `engines/classical/` and approved. It was built **without** deciding either point: it reports no accuracy figures and does not define a query. Both must be settled before methods are compared. Its statistical limits (MI-48) are the proposed ones and are not approved. See the [E8 plan](e8-monte-carlo-implementation-plan.md).
 
+**E9 update (1 December 2026):** E9 (scrambled Sobol) is implemented in `engines/classical/sobol.py` and approved. It adds a second file that uses SciPy, changing decision E3-9. See the [E9 plan](e9-sobol-implementation-plan.md).
+
 D2 is settled only for this folder name; its other layout changes remain open.

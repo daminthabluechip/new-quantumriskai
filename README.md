@@ -4,7 +4,7 @@ Catastrophe risk analytics research toolkit and local web application for modell
 
 ## Project status
 
-This repository contains the **application foundation and eight engine steps: core, risk targets, uncertainty estimation, generic payouts, candidate hazard tools, candidate common-shock tools, an exact engine and plain Monte Carlo for synthetic models**.
+This repository contains the **application foundation and nine engine steps: core, risk targets, uncertainty estimation, generic payouts, candidate hazard tools, candidate common-shock tools, an exact engine, plain Monte Carlo and scrambled Sobol for synthetic models**.
 
 | Part | Status |
 |---|---|
@@ -18,6 +18,7 @@ This repository contains the **application foundation and eight engine steps: co
 | Engine dependence tools: common-shock event counts (**candidates, not the confirmed ADB model**) | Implemented (step E6); not connected to the backend |
 | Engine exact calculation: the five risk targets from a **candidate, synthetic** event model (**not an ADB reproduction**) | Implemented (step E7); not connected to the backend |
 | Engine simulation: plain Monte Carlo for **synthetic** models (**not an ADB reproduction**) | Implemented (step E8); not connected to the backend |
+| Engine quasi-random simulation: scrambled Sobol for **synthetic** models (**not an ADB reproduction**) | Implemented (step E9); not connected to the backend |
 | **Rest of the mathematical engine** (other classical estimators and the quantum-inspired engine) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |

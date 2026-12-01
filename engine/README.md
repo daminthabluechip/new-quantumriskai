@@ -1,6 +1,6 @@
 # quantumrisk: QuantumRisk AI mathematical engine
 
-A standalone Python package. It imports the standard library, NumPy and, in `analytics/intervals.py` only, `scipy.special`. It never imports web, database or backend code.
+A standalone Python package. It imports the standard library and NumPy. SciPy is used in two files only: `scipy.special` in `analytics/intervals.py`, and `scipy.stats.qmc` in `engines/classical/sobol.py`. It never imports web, database or backend code.
 
 ## Status
 
@@ -14,7 +14,8 @@ A standalone Python package. It imports the standard library, NumPy and, in `ana
 | **E6** | **Candidate** common-shock tools for event **counts**: joint distribution, feasibility, marginal checks. **Not confirmed as the ADB model** | **Implemented** |
 | **E7** | Additive joint term state and exact engine for **candidate, synthetic** models. **Not an ADB reproduction** | **Implemented** |
 | **E8** | Plain Monte Carlo for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
-| E9 onwards | Sobol, stratified and importance sampling, quantum-inspired engine | Not implemented |
+| **E9** | Scrambled Sobol for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
+| E10 onwards | Stratified and importance sampling, quantum-inspired engine | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -57,6 +58,7 @@ engine/
     exact.py         E7: the five targets, distribution of L, exceedance curve
     samplers.py      E8: draw bond losses from an event model or a complete table
     monte_carlo.py   E8: plain Monte Carlo with intervals (needs SciPy)
+    sobol.py         E9: scrambled Sobol with intervals across scramblings (needs SciPy)
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
@@ -250,6 +252,49 @@ for row in result.targets:
 # EXCEEDANCE 0.1379 0.1358 0.1401
 # STOP_LOSS 1.3791 1.3577 1.4005
 # BOTH_EXHAUSTED 0.1379 0.1358 0.1401
+```
+
+## Scrambled Sobol (E9): rules to know
+
+- **One scrambled sequence gives no interval.** Combine at least two.
+- For rare outcomes, all sequences often give the same estimate, and then there is **no interval at all**. Plain Monte Carlo still gives an upper limit.
+- The number of points must be a power of two.
+- Event counts are **capped**. `truncation_bias_bound` limits the resulting bias, and the interval **does not include it**.
+- No claim is made that this is more accurate than Monte Carlo.
+- Each scrambled sequence takes about 10 ms to set up when there are 45 inputs.
+
+Details: [E9 plan](../docs/research/e9-sobol-implementation-plan.md). The example uses case A of the worked example; each exact value lies inside its interval, close to the lower end. Columns: estimate, interval, bias bound. Output shown for SciPy 1.18.1 and NumPy 2.5.5.
+
+```python
+from decimal import Decimal
+from quantumrisk.analytics import Bond, BondPair, TargetId
+from quantumrisk.core import DiscretePMF, Duration, Money, MoneyUnit, Rate
+from quantumrisk.engines.classical.samplers import ShockLossSampler
+from quantumrisk.engines.classical.sobol import ScrambledSobolEstimator, combine_scramblings
+from quantumrisk.models.dependence import CommonShockModel
+from quantumrisk.models.hazard import EventAmount
+from quantumrisk.models.term_state.joint_losses import SharedEventAmounts, money_quantity
+
+xts, term, ab = MoneyUnit("XTS", Decimal("1")), Duration(1), ("A", "B")   # made up: worked example case A
+model = CommonShockModel.from_components(Rate(0.2, term), Rate(0.3, term), Rate(0.1, term),
+                                         term, "synthetic example", True)
+each = EventAmount(DiscretePMF([10], [1.0]), money_quantity(xts), "synthetic example", True)
+sampler = ShockLossSampler(model, ab, each, each, SharedEventAmounts.same_payout(each, ab),
+                           (Money(10, xts), Money(10, xts)))
+bonds = BondPair(Bond("A", Money(10, xts)), Bond("B", Money(10, xts)))
+
+sobol = ScrambledSobolEstimator(count_limits=(8, 8, 8))      # you choose the caps
+runs = [sobol.estimate(sampler, bonds, Money(10, xts), samples=2**12, root_seed=1,
+                       replicate=i, problem_id="synthetic-example") for i in range(10)]
+result = combine_scramblings(runs)
+for row in result.targets:
+    print(row.target.name, round(row.estimate, 4), round(row.interval.ci_lower, 4),
+          round(row.interval.ci_upper, 4), f"{row.truncation_bias_bound:.1e}")
+# EXPECTED_LOSS 5.8914 5.8885 5.8943 8.5e-10
+# JOINT_ATTACHMENT 0.1378 0.1377 0.138 4.3e-11
+# EXCEEDANCE 0.1378 0.1377 0.138 4.3e-11
+# STOP_LOSS 1.3782 1.3767 1.3797 4.3e-10
+# BOTH_EXHAUSTED 0.1378 0.1377 0.138 4.3e-11
 ```
 
 ## Running the tests (Windows)

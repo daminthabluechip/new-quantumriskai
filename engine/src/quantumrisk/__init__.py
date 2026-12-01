@@ -10,9 +10,10 @@ E5, **candidate** standard hazard tools; and E6, **candidate** common-shock tool
 for event counts (both in ``quantumrisk.models``), neither confirmed as the ADB
 model; and E7, an additive joint term state and exact evaluation of **candidate,
 synthetic** models (``quantumrisk.engines.classical``); and E8, plain Monte Carlo
-(``quantumrisk.engines.classical.monte_carlo``).
-Not implemented: Sobol, stratified and importance sampling, and the
-quantum-inspired engine. Nothing reproduces the ADB benchmark.
+(``quantumrisk.engines.classical.monte_carlo``); and E9, scrambled Sobol
+(``quantumrisk.engines.classical.sobol``).
+Not implemented: stratified and importance sampling, and the quantum-inspired
+engine. Nothing reproduces the ADB benchmark.
 No ADB benchmark parameters are contained here.
 """
 

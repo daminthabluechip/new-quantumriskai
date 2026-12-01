@@ -27,12 +27,15 @@ def modules_of(path) -> list[str]:
 def test_only_the_planned_modules_exist() -> None:
     assert [p.relative_to(ENGINES_ROOT).as_posix() for p in FILES] == [
         "__init__.py", "classical/__init__.py", "classical/event_payouts.py", "classical/exact.py",
-        "classical/monte_carlo.py", "classical/samplers.py",
+        "classical/monte_carlo.py", "classical/samplers.py", "classical/sobol.py",
     ]
 
 
 # E8 (planned edit): the Monte Carlo estimator alone also imports the E3 intervals.
-EXTRA_ALLOWED = {"monte_carlo.py": ("quantumrisk.analytics.intervals",)}
+EXTRA_ALLOWED = {
+    "monte_carlo.py": ("quantumrisk.analytics.intervals",),
+    "sobol.py": ("quantumrisk.analytics.intervals",),  # E9 (planned edit)
+}
 
 
 def test_engines_import_only_what_the_plan_allows() -> None:
@@ -41,7 +44,8 @@ def test_engines_import_only_what_the_plan_allows() -> None:
             if module.split(".")[0] == "quantumrisk":
                 assert module.startswith(ALLOWED + EXTRA_ALLOWED.get(path.name, ())), (path.name, module)
             else:
-                assert module.split(".")[0] in set(sys.stdlib_module_names) | {"numpy"}, (path.name, module)
+                extra = {"scipy"} if path.name == "sobol.py" else set()  # E9: SciPy in this one file only
+                assert module.split(".")[0] in set(sys.stdlib_module_names) | {"numpy"} | extra, (path.name, module)
 
 
 def test_importing_the_engine_loads_no_reference_or_accuracy_code_and_no_scipy() -> None:
@@ -65,7 +69,7 @@ def test_lower_layers_never_import_engines() -> None:
 def test_the_exact_engine_uses_no_randomness() -> None:
     # E8 edit: the Monte Carlo files are excluded here; their randomness rules are in
     # test_monte_carlo_independence.py.
-    exact_files = [p for p in FILES if p.name not in {"monte_carlo.py", "samplers.py"}]
+    exact_files = [p for p in FILES if p.name not in {"monte_carlo.py", "samplers.py", "sobol.py"}]
     for path in [*exact_files, SRC_ROOT / "quantumrisk" / "models" / "term_state" / "joint_losses.py"]:
         text = path.read_text(encoding="utf-8")
         assert "np.random" not in text and "SeedManager" not in text and "default_rng" not in text, path.name
