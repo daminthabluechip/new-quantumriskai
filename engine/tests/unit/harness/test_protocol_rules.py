@@ -92,14 +92,23 @@ def test_a_method_specification_takes_the_level_from_the_protocol_and_holds_no_r
     assert "reference" not in json.dumps(specification) and "count_limits" not in json.dumps(specification)
 
 
-@pytest.mark.parametrize(
-    "name", ["comparison_protocol_DRAFT.json", "comparison_protocol_v1.json", "comparison_study_case_a.json"])
-def test_the_example_files_are_valid_and_the_rules_are_a_draft(name: str) -> None:
+@pytest.mark.parametrize("name", ["comparison_protocol_DRAFT.json", "comparison_study_case_a.json"])
+def test_the_draft_and_study_examples_are_valid(name: str) -> None:
     data = json.loads((ENGINE_ROOT / "examples" / name).read_text(encoding="utf-8"))
     if "protocol" in name:
         assert parse_protocol(data).status == "draft" and data["approval"] is None
     else:
         parse_study(data)
+
+
+def test_the_approved_version_1_rules_are_unchanged() -> None:
+    # Approved 2 December 2026. Changing any value needs new rules and a new approval, not an edit here.
+    rules = parse_protocol(json.loads((ENGINE_ROOT / "examples" / "comparison_protocol_v1.json").read_text("utf-8")))
+    assert rules.status == "approved" and rules.data["approval"]["date"] == "2026-12-02"
+    assert rules.simulation_budgets == (4096, 16384, 65536) and rules.wall_budgets == (0.25, 1.0)
+    assert rules.wall_time_match_range == (0.8, 1.25) and rules.replicates == 100 and rules.root_seed == 2000
+    assert rules.calibration_samples == 16384
+    assert rules.max_reference_width_fraction == 0.01 and rules.confidence_level == 0.95
 
 
 # ---------- approved rules must be fixed before the results ----------
