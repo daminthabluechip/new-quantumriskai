@@ -53,12 +53,18 @@ from quantumrisk.core import (
     Duration,
     EngineValidationError,
     Money,
+    ModelAccess,
     MoneyUnit,
     SeedManager,
     config_hash,
 )
 from quantumrisk.core.validation import require_int
-from quantumrisk.engines.classical.samplers import CombinedLossSampler, ShockLossSampler, TableLossSampler
+from quantumrisk.engines.classical.samplers import (
+    CombinedLossSampler,
+    ShockLossSampler,
+    TableLossSampler,
+    full_table_cells,
+)
 
 NAME = "monte_carlo"
 BATCH_SIZE = 100_000
@@ -102,6 +108,7 @@ class EstimateResult:
     bit_generator: str
     numpy_version: str
     engine_version: str
+    access: ModelAccess
     elapsed_seconds: float = field(compare=False)  # wall time; not reproducible
 
     def target(self, target: TargetId) -> TargetEstimate:
@@ -214,6 +221,7 @@ class MonteCarloEstimator:
             term=sampler.term, source=sampler.source, synthetic=sampler.synthetic,
             assumptions=sampler.assumptions, model_status="candidate", configuration_hash=digest,
             bit_generator=BIT_GENERATOR, numpy_version=np.__version__, engine_version=__version__,
+            access=ModelAccess(histories_drawn=drawn, full_table_cells_read=full_table_cells(sampler)),
             elapsed_seconds=time.perf_counter() - started,
         )
 

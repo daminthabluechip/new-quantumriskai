@@ -1,6 +1,6 @@
 # QuantumRisk AI: ADB Benchmark Gap Register
 
-**Status:** All gaps open as of 27 November 2026.
+**Status:** All gaps open as of 27 November 2026, except the project decisions recorded under §3.
 
 **Rule:** No gap is filled with an invented value. A gap is closed only by citing a source document (title, version, section) or by an explicit, recorded project decision. Project decisions are allowed only for G13 to G30, never for the ADB model itself (G01 to G12).
 
@@ -54,6 +54,16 @@ These may be closed by a recorded project decision, made **before** results are 
 | G18 | Reference truth where enumeration is infeasible (a tractable structured family, or a very large independent run with stated uncertainty) | Scalability experiment | §9 |
 | G19 | Measurable go/no-go criterion for "credible value" | Gate | §9 |
 | G20 | Reference hardware, thread policy, GPU availability | Resource report | §9 |
+
+**Project decisions, 2 December 2026** ([comparison rules, version 1](comparison-rules-v1.md), approved on the developer's instruction; values chosen by Claude under delegation; made before any comparison of the tensor-train method):
+
+| Gap | State |
+|---|---|
+| G13 | **Closed** for this project by decision: rules §1 |
+| G14 | **Closed** for this project by decision: rules §2 |
+| G19 | **Partly closed**: a criterion for the tensor-train method on one study (rules §5). The product-level gate stays open |
+
+These are not ADB rules. If ADB's official material defines any of them differently, it takes precedence.
 
 ## 4. Product and platform gaps (needed later)
 

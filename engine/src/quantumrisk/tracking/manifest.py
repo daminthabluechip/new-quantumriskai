@@ -20,7 +20,8 @@ from quantumrisk.core import EngineValidationError
 from quantumrisk.tracking import environment
 from quantumrisk.tracking.spec import leaf_models, parse_spec
 
-MANIFEST_VERSION = 1
+MANIFEST_VERSION = 2  # 2 added model access counts
+READABLE_VERSIONS = (1, 2)
 MANIFEST_NAME = "manifest.json"
 DECISION_SUPPORT_LABEL = "Decision support only. Not a guaranteed payout."
 REFERENCE_ERROR = {
@@ -42,11 +43,13 @@ REQUIRED = (
     "hardware.cpu", "hardware.physical_cores", "hardware.logical_processors", "hardware.total_memory_bytes",
     "hardware.gpu", "hardware.operating_system", "hardware.python_version", "hardware.thread_settings",
     "cost.wall_seconds", "cost.cpu_seconds", "cost.peak_memory_bytes", "cost.peak_memory_before_bytes",
-    "cost.training", "cost.inference",
+    "cost.training", "cost.inference", "cost.training.model_access", "cost.inference.model_access",
     "results.kind", "reference_error.status",
     "labels.engine_version", "labels.model_status", "labels.assumptions", "labels.data_sources",
     "labels.synthetic", "labels.use",
 )
+# Fields added in version 2; records written before it do not have them.
+SINCE_VERSION_2 = ("cost.training.model_access", "cost.inference.model_access")
 # These must be present but may be null.
 NULLABLE = ("identity.parent_experiment", "code.lock_file", "method.budget", "randomness.root_seed",
             "randomness.bit_generator")
@@ -108,10 +111,12 @@ def record_run(specification: dict, runs_directory: Path, timeout: float = DEFAU
             "peak_memory_bytes": output["memory"]["peak_bytes"],
             "peak_memory_before_bytes": output["memory"]["peak_bytes_before_calculation"],
             "memory_note": "Peak working set of the run process, including Python and its libraries.",
+            "time_note": "Calculation time after the engine libraries were loaded. Excludes process start-up.",
             "training": {
                 "pilot_samples": counts["pilot_samples"],
                 "declared_proposal_tuning_samples": counts["declared_proposal_tuning_samples"],
                 "probability_model_evaluations": 0, "seconds": None,
+                "model_access": counts["access"]["training"],
                 "note": "Not timed separately; pilot draws are inside the run time.",
             },
             "inference": {
@@ -119,6 +124,11 @@ def record_run(specification: dict, runs_directory: Path, timeout: float = DEFAU
                 "probability_model_calls": counts["probability_model_calls"],
                 "probability_model_evaluations": counts["probability_model_evaluations"],
                 "query_definition": counts["query_definition"],
+                "model_access": counts["access"]["inference"],
+                "access_note": (
+                    "probability_model_evaluations counts calls through the ProbabilityModel interface only "
+                    "(none are made). See model_access, which the estimators report themselves."
+                ),
             },
         },
         "results": output["results"],
@@ -145,8 +155,14 @@ def check_complete(manifest: Any) -> None:
     """Every required field is present, and null only where that is allowed."""
     if not isinstance(manifest, dict):
         raise EngineValidationError("manifest", "must be a JSON object")
+    version = manifest.get("manifest_version")
+    if "manifest_version" in manifest and version not in READABLE_VERSIONS:
+        raise EngineValidationError("manifest", f"unknown manifest version {version!r}")
+    skipped = SINCE_VERSION_2 if version == 1 else ()
     problems = []
     for name in dict.fromkeys((*REQUIRED, *NULLABLE)):
+        if name in skipped:
+            continue
         node: Any = manifest
         for part in name.split("."):
             if not isinstance(node, dict) or part not in node:

@@ -29,7 +29,7 @@ import numpy.typing as npt
 from quantumrisk import __version__
 from quantumrisk.analytics.inputs import BondPair
 from quantumrisk.analytics.targets import TargetId, target_values
-from quantumrisk.core import EngineValidationError, Money, SeedManager, config_hash
+from quantumrisk.core import EngineValidationError, ModelAccess, Money, SeedManager, config_hash
 from quantumrisk.core.validation import require_int, require_int64_array
 from quantumrisk.engines.classical.replicates import (
     BATCH_SIZE,
@@ -42,6 +42,7 @@ from quantumrisk.engines.classical.samplers import (
     COUNT_KINDS,
     ShockLossSampler,
     TableLossSampler,
+    full_table_cells,
     inverse_cdf,
 )
 from quantumrisk.models.hazard import poisson_probability, poisson_tail
@@ -301,6 +302,12 @@ class StratifiedEstimator:
             root_seed=root_seed, stream_key=(NAME, settings.replicate), unit=bonds.unit, term=sampler.term,
             source=sampler.source, synthetic=sampler.synthetic, assumptions=sampler.assumptions,
             model_status="candidate", configuration_hash=digest, details=details,
+            access=ModelAccess(
+                histories_drawn=sum(counts),
+                full_table_cells_read=full_table_cells(sampler),
+                stratum_weights_computed=len(bound.weights),
+            ),
+            training_access=ModelAccess(histories_drawn=pilot_total),
             elapsed_seconds=time.perf_counter() - started,
         )
 

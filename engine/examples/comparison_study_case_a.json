@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "title": "Synthetic worked example, case A",
+  "problem_id": "synthetic-example",
+  "unit": {"currency": "XTS", "value": "1"},
+  "model": {
+    "type": "shock",
+    "term_years": 1,
+    "source": "synthetic example",
+    "licence": "made-up data; no licence needed",
+    "synthetic": true,
+    "names": ["A", "B"],
+    "rates": {
+      "first_own": {"value": 0.2, "period_years": 1},
+      "second_own": {"value": 0.3, "period_years": 1},
+      "shared": {"value": 0.1, "period_years": 1}
+    },
+    "first_payouts": [[10, 1.0]],
+    "second_payouts": [[10, 1.0]],
+    "shared_payouts": [[10, 10, 1.0]],
+    "caps": [10, 10]
+  },
+  "bonds": [{"name": "A", "principal": 10}, {"name": "B", "principal": 10}],
+  "threshold": 10,
+  "reference": {"count_limits": [20, 20, 20]},
+  "methods": [
+    {"label": "monte carlo", "settings": {
+      "type": "monte_carlo", "probability_interval": "clopper_pearson", "amount_interval": "student_t_iid"}},
+    {"label": "scrambled sobol", "settings": {"type": "scrambled_sobol", "count_limits": [8, 8, 8]}},
+    {"label": "stratified", "settings": {
+      "type": "stratified", "strata": {"kind": "count", "count": "shared", "top": 3},
+      "allocation": "proportional", "minimum_per_stratum": 50, "neyman_target": null, "pilot_per_stratum": null}},
+    {"label": "importance", "settings": {
+      "type": "importance",
+      "proposal": {
+        "type": "shock", "term_years": 1, "source": "synthetic proposal",
+        "licence": "made-up data; no licence needed", "synthetic": true, "names": ["A", "B"],
+        "rates": {
+          "first_own": {"value": 0.3, "period_years": 1},
+          "second_own": {"value": 0.4, "period_years": 1},
+          "shared": {"value": 0.5, "period_years": 1}
+        },
+        "first_payouts": [[10, 1.0]], "second_payouts": [[10, 1.0]], "shared_payouts": [[10, 10, 1.0]],
+        "caps": [10, 10]
+      },
+      "defensive_weight": 0.25, "proposal_tuning_samples": 0}}
+  ]
+}

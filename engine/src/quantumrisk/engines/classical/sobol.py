@@ -43,12 +43,21 @@ from quantumrisk.analytics.intervals import (
     require_confidence_level,
 )
 from quantumrisk.analytics.targets import TargetId, definition_of, target_values
-from quantumrisk.core import Duration, EngineValidationError, Money, MoneyUnit, SeedManager, config_hash
+from quantumrisk.core import (
+    Duration,
+    EngineValidationError,
+    ModelAccess,
+    Money,
+    MoneyUnit,
+    SeedManager,
+    config_hash,
+)
 from quantumrisk.core.validation import require_int
 from quantumrisk.engines.classical.samplers import (
     CombinedLossSampler,
     ShockLossSampler,
     TableLossSampler,
+    full_table_cells,
     inverse_cdf,
 )
 from quantumrisk.models.hazard import poisson_probability, poisson_tail
@@ -237,6 +246,7 @@ class SobolRun:
     scipy_version: str
     numpy_version: str
     engine_version: str
+    access: ModelAccess
     elapsed_seconds: float = field(compare=False)
 
     def target(self, target: TargetId) -> ScramblingEstimate:
@@ -340,6 +350,7 @@ class ScrambledSobolEstimator:
             term=sampler.term, source=sampler.source, synthetic=sampler.synthetic,
             assumptions=sampler.assumptions, model_status="candidate", configuration_hash=digest,
             scipy_version=scipy.__version__, numpy_version=np.__version__, engine_version=__version__,
+            access=ModelAccess(histories_drawn=drawn, full_table_cells_read=full_table_cells(sampler)),
             elapsed_seconds=time.perf_counter() - started,
         )
 

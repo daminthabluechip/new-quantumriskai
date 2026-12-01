@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "title": "Comparison rules v1",
+  "status": "approved",
+  "approval": {"date": "2026-12-02", "note": "Approved on the developer's instruction; the values were chosen by Claude under delegation"},
+  "query_definition": "histories_whose_probability_is_computed_each_model_counted_separately",
+  "tuning_rule": "declared_tuning_draws_charged_to_every_replicate",
+  "budgets": {"simulations": [4096, 16384, 65536], "wall_seconds": [0.25, 1.0]},
+  "wall_time_match_range": [0.8, 1.25],
+  "replicates": 100,
+  "calibration_samples": 16384,
+  "root_seed": 2000,
+  "max_reference_width_fraction": 0.01,
+  "confidence_level": 0.95
+}

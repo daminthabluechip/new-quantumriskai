@@ -464,4 +464,8 @@ The approved E2 decisions **override this plan** in these places:
 
 **Run records update (1 December 2026):** minimal tracking and replay are implemented in `tracking/` and approved. Queries, bounded references and statistical limits remain open. See the [run records plan](run-records-implementation-plan.md).
 
+**Comparison tool update (1 December 2026):** a comparison harness and model access counts are implemented, awaiting review. **G13 and G14 remain open**: the rules come from a protocol file, and only a draft exists. See the [comparison plan](comparison-harness-implementation-plan.md).
+
+**Update (2 December 2026):** [comparison rules, version 1](comparison-rules-v1.md) were approved on the developer's instruction. G13 and G14 are closed for this project by that decision.
+
 D2 is settled only for this folder name; its other layout changes remain open.

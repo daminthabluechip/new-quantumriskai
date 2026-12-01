@@ -38,7 +38,7 @@ from quantumrisk.analytics.intervals import (
     require_confidence_level,
 )
 from quantumrisk.analytics.targets import TargetId, target_values
-from quantumrisk.core import EngineValidationError, Money, SeedManager, config_hash
+from quantumrisk.core import EngineValidationError, ModelAccess, Money, SeedManager, config_hash
 from quantumrisk.core.validation import require_int, require_probability
 from quantumrisk.engines.classical.replicates import (
     BATCH_SIZE,
@@ -47,7 +47,12 @@ from quantumrisk.engines.classical.replicates import (
     bond_losses,
     check_run,
 )
-from quantumrisk.engines.classical.samplers import ShockLossSampler, TableLossSampler, inverse_cdf
+from quantumrisk.engines.classical.samplers import (
+    ShockLossSampler,
+    TableLossSampler,
+    full_table_cells,
+    inverse_cdf,
+)
 
 NAME = "importance"
 ESTIMATOR_TYPE = "unbiased"  # F-S6; the self-normalised form (F-S8) is not built
@@ -214,6 +219,7 @@ class ImportanceEstimator:
         at_bound = {t: 0 for t in settings.wanted}
         weight_sums, weight_squares, biggest = [], [], 0.0
         drawn = 0
+        scored = 0  # histories whose probability was computed under both p and q
         while drawn < settings.samples:
             size = min(BATCH_SIZE, settings.samples - drawn)
             if table_model:
@@ -221,6 +227,7 @@ class ImportanceEstimator:
                 rows, columns = np.divmod(cells, sampler.state.joint.probabilities.shape[1])
                 losses = sampler.state.joint.axes[0][rows], sampler.state.joint.axes[1][columns]
                 weights = cell_weights[cells]
+                scored += cells.size  # one look-up of p and of q per drawn history
             else:
                 from_model = int(np.count_nonzero(rng.random(size) < alpha))
                 parts = []
@@ -228,6 +235,7 @@ class ImportanceEstimator:
                     if count:
                         draw = source.draw(count, rng)
                         parts.append((draw.losses, _log_ratio(draw, sampler, self.proposal, count)))
+                        scored += count
                 losses = tuple(np.concatenate([part[0][i] for part in parts]) for i in range(2))
                 weights = mixture_weights(np.concatenate([part[1] for part in parts]), alpha)
             first, second = bond_losses(losses, sampler, bonds)
@@ -284,5 +292,12 @@ class ImportanceEstimator:
             source=" | ".join(dict.fromkeys([sampler.source, self.proposal.source])),
             synthetic=sampler.synthetic or self.proposal.synthetic, assumptions=sampler.assumptions,
             model_status="candidate", configuration_hash=digest, details=details,
+            access=ModelAccess(
+                histories_drawn=drawn,
+                model_probabilities_computed=scored,
+                proposal_probabilities_computed=scored,
+                full_table_cells_read=full_table_cells(sampler) + full_table_cells(self.proposal),
+            ),
+            training_access=ModelAccess(),
             elapsed_seconds=time.perf_counter() - started,
         )

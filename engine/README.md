@@ -17,7 +17,8 @@ A standalone Python package. It imports the standard library and NumPy. SciPy is
 | **E9** | Scrambled Sobol for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
 | **E10** | Stratified and importance sampling for **candidate, synthetic** models. Its statistical test limits are **not approved** | **Implemented** |
 | **Run records** | Manifest and replay for synthetic runs | **Implemented** |
-| Later | Quantum-inspired engine, comparisons, ADB reproduction | Not implemented |
+| **Comparison tool** | Model access counts, and comparisons under rules read from a file. Rules version 1 are approved | **Implemented, awaiting review** |
+| Later | Quantum-inspired engine, ADB reproduction | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -68,6 +69,9 @@ engine/
     spec.py, execute.py, worker.py     run a strict JSON specification in a fresh process
     environment.py, memory.py          code, dependency and hardware details; peak memory
     manifest.py, __main__.py           record, check and replay manifests
+  src/quantumrisk/harness/
+    protocol.py, compare.py            comparisons under rules read from a file
+    accuracy_range.py                  error ranges against a bounded reference
   examples/          example run specification (synthetic)
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
@@ -379,9 +383,34 @@ Rules to know:
 - A manifest detects careless edits. **It is not tamper-proof**: its fingerprint can be recomputed.
 - Replay compares results **exactly**. Another machine or other package versions may differ slightly; no tolerance is defined.
 - Peak memory is the Windows peak working set and **includes Python and its libraries**.
-- There is **no dependency lock file**, no query definition and no error against a reference.
+- There is **no dependency lock file**, no approved query definition, and a single run record holds no error against a reference.
+- Records now hold **model access counts** (reported by the estimators themselves). `probability_model_evaluations` stays 0 and counts only the `ProbabilityModel` interface.
 
 Specification format and manifest fields: [run records plan](../docs/research/run-records-implementation-plan.md).
+
+## Comparing methods
+
+> [Rules, version 1](../docs/research/comparison-rules-v1.md) (`comparison_protocol_v1.json`) were **approved on 2 December 2026**; Claude chose the values under the developer's delegation, and they are not ADB rules. The other file is a **draft**: its reports are marked **exploratory** and support no claim.
+> **Equal-time results are unreliable here:** in repeated runs on the development computer, a method used between **37% and 167%** of the same time budget.
+
+From `engine\src`:
+
+```powershell
+..\..\backend\.venv\Scripts\python.exe -m quantumrisk.harness compare ..\examples\comparison_protocol_DRAFT.json ..\examples\comparison_study_case_a.json
+..\..\backend\.venv\Scripts\python.exe -m quantumrisk.harness verify <report folder>
+```
+
+Reports and their run records go to `var/comparisons/` (ignored by git). The example takes about a minute.
+
+Rules to know:
+- A time result counts only if a method used a share of the budget inside the protocol's `wall_time_match_range` (version 1: 80% to 125%).
+- Every rule comes from the protocol file. An **approved** protocol must be committed and unchanged, with no uncommitted changes. The code cannot check who approved it.
+- No ranking or winner is produced.
+- Equal-**query** matching is not done. Simulations or time are matched, and queries are reported.
+- Errors against a bounded reference are **ranges**. `reference_too_wide` means the protocol's width rule is not met. This does not change E3, which still refuses bounded references.
+- A method that cannot meet a budget is listed as **not run** with the reason.
+
+Details: [comparison plan](../docs/research/comparison-harness-implementation-plan.md).
 
 ## Running the tests (Windows)
 

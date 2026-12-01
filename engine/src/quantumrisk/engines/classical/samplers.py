@@ -81,6 +81,15 @@ def _require_caps(caps: Any) -> tuple[int, int, MoneyUnit]:
     return caps[0].amount, caps[1].amount, caps[0].unit
 
 
+def full_table_cells(sampler: object) -> int:
+    """Cells of the complete joint tables a sampler reads as a whole (0 for an event model)."""
+    if isinstance(sampler, TableLossSampler):
+        return int(sampler.state.joint.probabilities.size)
+    if isinstance(sampler, CombinedLossSampler):
+        return full_table_cells(sampler.first) + full_table_cells(sampler.second)
+    return 0
+
+
 @dataclass(frozen=True, eq=False)
 class ShockLossSampler:
     """E7's additive common-shock model, drawn event by event. Counts are not cut off."""

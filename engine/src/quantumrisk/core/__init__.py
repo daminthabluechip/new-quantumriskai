@@ -9,6 +9,7 @@ from quantumrisk.core.counters import (
     CounterSnapshot,
     CountingProbabilityModel,
     EvaluationLimit,
+    ModelAccess,
     Phase,
     PhaseCounts,
 )
@@ -41,6 +42,7 @@ __all__ = [
     "Estimator",
     "EvaluationLimit",
     "JointPMF",
+    "ModelAccess",
     "Money",
     "MoneyUnit",
     "NumericalTolerances",

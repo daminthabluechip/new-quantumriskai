@@ -7,7 +7,7 @@ import time
 from typing import Any
 
 from quantumrisk.analytics.targets import TargetId
-from quantumrisk.core import BIT_GENERATOR
+from quantumrisk.core import BIT_GENERATOR, ModelAccess
 from quantumrisk.tracking.spec import RunSpec, build_estimator, build_sampler, build_term_state
 
 QUERY_DEFINITION = "undecided (MI-42): raw counts only"
@@ -24,13 +24,30 @@ def _interval(interval: Any) -> dict | None:
 
 
 def execute(spec: RunSpec) -> dict:
-    """The run's results, randomness, cost counts and labels. Timings are kept apart from results."""
+    """The run's results, randomness, cost counts and labels. Timings are kept apart from results.
+
+    Engine libraries are loaded **before** timing starts, so the times describe the
+    calculation (building the model, the runs and combining them), not library loading.
+    """
+    _load_engine(spec.method)
     started_wall, started_cpu = time.perf_counter(), time.process_time()
     output = _exact(spec) if spec.method == "exact" else _sampling(spec)
     output["timing"] = {
         "wall_seconds": time.perf_counter() - started_wall, "cpu_seconds": time.process_time() - started_cpu,
     }
     return output
+
+
+def _load_engine(method: str) -> None:
+    import importlib
+
+    modules = ["quantumrisk.engines.classical", "quantumrisk.engines.classical.samplers",
+               "quantumrisk.models.term_state.joint_losses", "quantumrisk.models.dependence"]
+    if method != "exact":
+        modules += [f"quantumrisk.engines.classical.{name}" for name in
+                    ("monte_carlo", "sobol", "stratified", "importance", "replicates")]
+    for name in modules:
+        importlib.import_module(name)
 
 
 def _exact(spec: RunSpec) -> dict:
@@ -51,6 +68,9 @@ def _exact(spec: RunSpec) -> dict:
         "counts": {
             "samples_drawn": 0, "probability_model_calls": 0, "probability_model_evaluations": 0,
             "pilot_samples": 0, "declared_proposal_tuning_samples": 0, "query_definition": QUERY_DEFINITION,
+            # The exact engine builds the whole joint distribution; it draws nothing.
+            "access": {"training": _plain(ModelAccess()),
+                       "inference": _plain(ModelAccess(full_table_cells_read=int(state.joint.probabilities.size)))},
         },
         "labels": {"synthetic": result.synthetic, "model_status": result.model_status,
                    "assumptions": list(result.assumptions)},
@@ -102,6 +122,10 @@ def _sampling(spec: RunSpec) -> dict:
             "probability_model_evaluations": sum(r.probability_model_evaluations for r in runs),
             "pilot_samples": pilot, "declared_proposal_tuning_samples": tuning,
             "query_definition": QUERY_DEFINITION,
+            "access": {
+                "training": _plain(sum((getattr(r, "training_access", ModelAccess()) for r in runs), ModelAccess())),
+                "inference": _plain(sum((r.access for r in runs), ModelAccess())),
+            },
         },
         "labels": {"synthetic": any(r.synthetic for r in runs), "model_status": runs[0].model_status,
                    "assumptions": list(runs[0].assumptions)},

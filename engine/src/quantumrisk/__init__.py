@@ -13,7 +13,9 @@ synthetic** models (``quantumrisk.engines.classical``); and E8, plain Monte Carl
 (``quantumrisk.engines.classical.monte_carlo``); and E9, scrambled Sobol
 (``quantumrisk.engines.classical.sobol``); and E10, stratified and importance
 sampling (``.stratified`` and ``.importance`` in the same package); and run
-records (``quantumrisk.tracking``).
+records (``quantumrisk.tracking``); and a comparison harness
+(``quantumrisk.harness``) whose rules come from a protocol file. No comparison
+rule is approved.
 Not implemented: the quantum-inspired engine. Nothing reproduces the ADB
 benchmark.
 No ADB benchmark parameters are contained here.

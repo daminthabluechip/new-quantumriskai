@@ -22,7 +22,7 @@ from quantumrisk.analytics.intervals import (
     require_confidence_level,
 )
 from quantumrisk.analytics.targets import TargetId, definition_of
-from quantumrisk.core import Duration, EngineValidationError, Money, MoneyUnit
+from quantumrisk.core import Duration, EngineValidationError, ModelAccess, Money, MoneyUnit
 from quantumrisk.core.validation import require_int
 
 BATCH_SIZE = 100_000
@@ -56,6 +56,8 @@ class WeightedRun:
     model_status: str
     configuration_hash: str  # everything except the seed
     details: Any  # method-specific diagnostics
+    access: ModelAccess  # inference
+    training_access: ModelAccess  # pilot draws
     numpy_version: str = np.__version__
     engine_version: str = __version__
     elapsed_seconds: float = field(default=0.0, compare=False)

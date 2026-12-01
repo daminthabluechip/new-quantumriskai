@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "title": "DRAFT comparison rules - recommendations only, not approved",
+  "status": "draft",
+  "approval": null,
+  "query_definition": "histories_whose_probability_is_computed_each_model_counted_separately",
+  "tuning_rule": "declared_tuning_draws_charged_to_every_replicate",
+  "budgets": {"simulations": [4096, 65536], "wall_seconds": [0.25]},
+  "wall_time_match_range": [0.8, 1.25],
+  "replicates": 20,
+  "calibration_samples": 16384,
+  "root_seed": 1000,
+  "max_reference_width_fraction": 0.01,
+  "confidence_level": 0.95
+}

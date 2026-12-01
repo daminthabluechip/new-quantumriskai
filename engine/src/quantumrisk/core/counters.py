@@ -41,6 +41,34 @@ class Phase(str, Enum):
 
 
 @dataclass(frozen=True, slots=True)
+class ModelAccess:
+    """Raw counts of how an estimator used a probability model.
+
+    Reported by the sampling estimators. This is **instrumentation inside them, not a
+    barrier**: unlike ``CountingProbabilityModel``, it cannot stop new code from reading
+    a model without counting. Reading an event model's small per-event rate and payout
+    tables is not counted. Which of these counts make a "query" is undecided (MI-42).
+    """
+
+    histories_drawn: int = 0
+    model_probabilities_computed: int = 0  # whole histories whose probability under p was computed
+    proposal_probabilities_computed: int = 0  # the same under a proposal q
+    full_table_cells_read: int = 0  # cells of complete joint tables read as a whole
+    stratum_weights_computed: int = 0
+
+    def __add__(self, other: "ModelAccess") -> "ModelAccess":
+        if not isinstance(other, ModelAccess):
+            return NotImplemented
+        return ModelAccess(
+            self.histories_drawn + other.histories_drawn,
+            self.model_probabilities_computed + other.model_probabilities_computed,
+            self.proposal_probabilities_computed + other.proposal_probabilities_computed,
+            self.full_table_cells_read + other.full_table_cells_read,
+            self.stratum_weights_computed + other.stratum_weights_computed,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class PhaseCounts:
     calls: int = 0
     evaluations: int = 0
