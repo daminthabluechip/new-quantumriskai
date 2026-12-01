@@ -460,4 +460,6 @@ The approved E2 decisions **override this plan** in these places:
 
 **E9 update (1 December 2026):** E9 (scrambled Sobol) is implemented in `engines/classical/sobol.py` and approved. It adds a second file that uses SciPy, changing decision E3-9. See the [E9 plan](e9-sobol-implementation-plan.md).
 
+**E10 update (1 December 2026):** E10 (stratified and importance sampling) is implemented in `engines/classical/` and approved. The proposed `engines/common/` folder is not used. With it, the sampler steps E8 to E10 are built; the shared decisions they depend on (queries, bounded references, statistical limits, run records) are still open. See the [E10 plan](e10-stratified-importance-implementation-plan.md).
+
 D2 is settled only for this folder name; its other layout changes remain open.

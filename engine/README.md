@@ -15,7 +15,8 @@ A standalone Python package. It imports the standard library and NumPy. SciPy is
 | **E7** | Additive joint term state and exact engine for **candidate, synthetic** models. **Not an ADB reproduction** | **Implemented** |
 | **E8** | Plain Monte Carlo for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
 | **E9** | Scrambled Sobol for **candidate, synthetic** models. Its statistical test limits are **not explicitly approved** | **Implemented** |
-| E10 onwards | Stratified and importance sampling, quantum-inspired engine | Not implemented |
+| **E10** | Stratified and importance sampling for **candidate, synthetic** models. Its statistical test limits are **not approved** | **Implemented** |
+| Later | Quantum-inspired engine, run records, comparisons, ADB reproduction | Not implemented |
 | ADB benchmark | Configuration and reproduction | **Blocked pending official materials** |
 
 This package contains no ADB parameters, scenario definitions or reference values.
@@ -59,6 +60,9 @@ engine/
     samplers.py      E8: draw bond losses from an event model or a complete table
     monte_carlo.py   E8: plain Monte Carlo with intervals (needs SciPy)
     sobol.py         E9: scrambled Sobol with intervals across scramblings (needs SciPy)
+    stratified.py    E10: stratified sampling, proportional or Neyman allocation
+    importance.py    E10: importance sampling with a defensive mixture
+    replicates.py    E10: result types and combining independent runs
   tests/
     unit/ boundary/ numerical/ statistical/ reproducibility/ integrity/ fixtures/
 ```
@@ -295,6 +299,57 @@ for row in result.targets:
 # EXCEEDANCE 0.1378 0.1377 0.138 4.3e-11
 # STOP_LOSS 1.3782 1.3767 1.3797 4.3e-10
 # BOTH_EXHAUSTED 0.1378 0.1377 0.138 4.3e-11
+```
+
+## Stratified and importance sampling (E10): rules to know
+
+> **Warning: a poor importance proposal can look reliable when it is not.** On one synthetic model the reported standard error was **5 to 9 times too small**, while the effective sample size (thousands) and the mean weight (1.00) looked healthy. Combining 10 runs did not fix it: the 95% interval held the true value in 444 of 500 trials. With a 25% defensive share it did in 478 of 500. This is one model; it does not show that any share is safe elsewhere.
+
+- The single-run interval with a defensive share is guaranteed, but can be **as wide as the whole possible range**.
+- One stratified run has no interval. Combine at least two runs.
+- With no hits, a stratified estimate can have no interval at all.
+- Neither method is claimed to beat Monte Carlo. Poor strata or proposals can do much worse.
+- Every setting is required. `proposal_tuning_samples` is your own declaration and is not checked.
+
+Details: [E10 plan](../docs/research/e10-stratified-importance-implementation-plan.md). The example uses case A of the worked example; the exact value of R5 is **0.137673**. With this seed the **stratified interval misses it**, which a 95% interval is expected to do now and then: with 200 other seeds it contained the value 195 times, and no meaningful bias was seen. The seed was not changed to look better. Output shown for NumPy 2.5.5.
+
+```python
+from decimal import Decimal
+from quantumrisk.analytics import Bond, BondPair, TargetId
+from quantumrisk.core import DiscretePMF, Duration, Money, MoneyUnit, Rate
+from quantumrisk.engines.classical.importance import ImportanceEstimator
+from quantumrisk.engines.classical.replicates import combine_replicates
+from quantumrisk.engines.classical.samplers import ShockLossSampler
+from quantumrisk.engines.classical.stratified import Allocation, CountStrata, StratifiedEstimator
+from quantumrisk.models.dependence import CommonShockModel
+from quantumrisk.models.hazard import EventAmount
+from quantumrisk.models.term_state.joint_losses import SharedEventAmounts, money_quantity
+
+xts, term, ab = MoneyUnit("XTS", Decimal("1")), Duration(1), ("A", "B")   # made up: worked example case A
+each = EventAmount(DiscretePMF([10], [1.0]), money_quantity(xts), "synthetic example", True)
+
+
+def sampler(first, second, shared):   # event rates over the term
+    model = CommonShockModel.from_components(Rate(first, term), Rate(second, term), Rate(shared, term),
+                                             term, "synthetic example", True)
+    return ShockLossSampler(model, ab, each, each, SharedEventAmounts.same_payout(each, ab),
+                            (Money(10, xts), Money(10, xts)))
+
+
+model = sampler(0.2, 0.3, 0.1)
+bonds = BondPair(Bond("A", Money(10, xts)), Bond("B", Money(10, xts)))
+estimators = {
+    "stratified": StratifiedEstimator(CountStrata("shared", 3), Allocation.PROPORTIONAL, 100, None, None),
+    # the proposal makes shared events more frequent; 25% of draws still come from the model
+    "importance": ImportanceEstimator(sampler(0.3, 0.4, 0.5), defensive_weight=0.25, proposal_tuning_samples=0),
+}
+for name, estimator in estimators.items():
+    runs = [estimator.estimate(model, bonds, Money(10, xts), samples=20_000, root_seed=1, replicate=i,
+                               problem_id="synthetic-example") for i in range(10)]
+    row = combine_replicates(runs).target(TargetId.BOTH_EXHAUSTED)
+    print(name, round(row.estimate, 4), round(row.interval.ci_lower, 4), round(row.interval.ci_upper, 4))
+# stratified 0.1384 0.1378 0.1389
+# importance 0.1372 0.1361 0.1384
 ```
 
 ## Running the tests (Windows)

@@ -27,7 +27,8 @@ def modules_of(path) -> list[str]:
 def test_only_the_planned_modules_exist() -> None:
     assert [p.relative_to(ENGINES_ROOT).as_posix() for p in FILES] == [
         "__init__.py", "classical/__init__.py", "classical/event_payouts.py", "classical/exact.py",
-        "classical/monte_carlo.py", "classical/samplers.py", "classical/sobol.py",
+        "classical/importance.py", "classical/monte_carlo.py", "classical/replicates.py", "classical/samplers.py",
+        "classical/sobol.py", "classical/stratified.py",
     ]
 
 
@@ -35,6 +36,10 @@ def test_only_the_planned_modules_exist() -> None:
 EXTRA_ALLOWED = {
     "monte_carlo.py": ("quantumrisk.analytics.intervals",),
     "sobol.py": ("quantumrisk.analytics.intervals",),  # E9 (planned edit)
+    # E10 (planned edit)
+    "importance.py": ("quantumrisk.analytics.intervals",),
+    "replicates.py": ("quantumrisk.analytics.intervals",),
+    "stratified.py": ("quantumrisk.analytics.intervals",),
 }
 
 
@@ -69,7 +74,8 @@ def test_lower_layers_never_import_engines() -> None:
 def test_the_exact_engine_uses_no_randomness() -> None:
     # E8 edit: the Monte Carlo files are excluded here; their randomness rules are in
     # test_monte_carlo_independence.py.
-    exact_files = [p for p in FILES if p.name not in {"monte_carlo.py", "samplers.py", "sobol.py"}]
+    sampling = {"monte_carlo.py", "samplers.py", "sobol.py", "importance.py", "stratified.py"}
+    exact_files = [p for p in FILES if p.name not in sampling]
     for path in [*exact_files, SRC_ROOT / "quantumrisk" / "models" / "term_state" / "joint_losses.py"]:
         text = path.read_text(encoding="utf-8")
         assert "np.random" not in text and "SeedManager" not in text and "default_rng" not in text, path.name

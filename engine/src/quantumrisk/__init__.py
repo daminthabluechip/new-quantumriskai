@@ -11,9 +11,10 @@ for event counts (both in ``quantumrisk.models``), neither confirmed as the ADB
 model; and E7, an additive joint term state and exact evaluation of **candidate,
 synthetic** models (``quantumrisk.engines.classical``); and E8, plain Monte Carlo
 (``quantumrisk.engines.classical.monte_carlo``); and E9, scrambled Sobol
-(``quantumrisk.engines.classical.sobol``).
-Not implemented: stratified and importance sampling, and the quantum-inspired
-engine. Nothing reproduces the ADB benchmark.
+(``quantumrisk.engines.classical.sobol``); and E10, stratified and importance
+sampling (``.stratified`` and ``.importance`` in the same package).
+Not implemented: the quantum-inspired engine. Nothing reproduces the ADB
+benchmark.
 No ADB benchmark parameters are contained here.
 """
 

@@ -22,6 +22,7 @@ from quantumrisk.models.hazard import EventAmount
 from quantumrisk.models.term_state.joint_losses import SharedEventAmounts, TermState, money_quantity
 
 MAX_CAP = 2**52
+COUNT_KINDS = ("first", "second", "shared")
 # A table this close to 1 is complete; the same fixed allowance as E2's rounding rule.
 COMPLETE_SLACK = 4 * float(np.finfo(np.float64).eps)
 
@@ -141,31 +142,71 @@ class ShockLossSampler:
             object.__setattr__(self, name, value)
 
     def sample(self, count: int, rng: np.random.Generator) -> Losses:
+        return self.draw(count, rng).losses
+
+    def draw(
+        self, count: int, rng: np.random.Generator, fixed_counts: dict[str, npt.NDArray[np.int64]] | None = None
+    ) -> "ShockDraw":
+        """Draw whole histories. ``fixed_counts`` replaces the Poisson draw of the named counts
+        ("first", "second", "shared") with the given values. Without it, the random numbers used
+        and the losses are exactly those of ``sample``.
+        """
         n = _require_count(count)
         generator = _require_rng(rng)
+        fixed = fixed_counts or {}
+        if not set(fixed) <= set(COUNT_KINDS):
+            raise EngineValidationError("fixed_counts", f"keys must be among {COUNT_KINDS}")
         owners = np.arange(n)
         totals = [np.zeros(n, dtype=np.int64), np.zeros(n, dtype=np.int64)]
+        counts: dict[str, npt.NDArray[np.int64]] = {}
+        events: dict[str, tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]] = {}
+
+        def event_counts(kind: str, mean: float) -> npt.NDArray[np.int64]:
+            if kind not in fixed:
+                return generator.poisson(mean, n)
+            values = np.asarray(fixed[kind])
+            if values.shape != (n,) or not np.issubdtype(values.dtype, np.integer) or values.min() < 0:
+                raise EngineValidationError("fixed_counts", f"{kind} needs {n} non-negative integers")
+            return values.astype(np.int64)
 
         # Own events: draw each sample's count, then one payout per event.
         own_means = self.model.own_means
-        for bond, amount in enumerate((self.first_amount, self.second_amount)):
-            events = generator.poisson(own_means[bond], n)
-            drawn = inverse_cdf(np.cumsum(amount.pmf.probabilities), generator.random(int(events.sum())))
-            np.add.at(totals[bond], np.repeat(owners, events), amount.pmf.support[drawn])
+        for bond, (kind, amount) in enumerate((("first", self.first_amount), ("second", self.second_amount))):
+            counts[kind] = event_counts(kind, own_means[bond])
+            drawn = inverse_cdf(np.cumsum(amount.pmf.probabilities), generator.random(int(counts[kind].sum())))
+            index = np.repeat(owners, counts[kind])
+            np.add.at(totals[bond], index, amount.pmf.support[drawn])
+            events[kind] = (index, drawn)
 
         # Shared events: ONE draw from the joint table gives both payouts.
+        table, first_axis, second_axis = self.shared_table()
+        counts["shared"] = event_counts("shared", self.model.shared_mean)
+        cells = inverse_cdf(np.cumsum(table.ravel()), generator.random(int(counts["shared"].sum())))
+        rows, columns = np.divmod(cells, table.shape[1])
+        index = np.repeat(owners, counts["shared"])
+        np.add.at(totals[0], index, first_axis[rows])
+        np.add.at(totals[1], index, second_axis[columns])
+        events["shared"] = (index, cells)
+
+        losses = (np.minimum(totals[0], self.caps[0].amount), np.minimum(totals[1], self.caps[1].amount))
+        return ShockDraw(losses, counts, events)
+
+    def shared_table(self) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.int64], npt.NDArray[np.int64]]:
+        """The shared payout table with axis 0 = the first bond, and the payout values of each axis."""
         joint = self.shared_amounts.joint
         first_at = joint.names.index(self.names[0])
         table = joint.probabilities if first_at == 0 else joint.probabilities.T
-        first_axis, second_axis = joint.axes[first_at], joint.axes[1 - first_at]
-        events = generator.poisson(self.model.shared_mean, n)
-        cells = inverse_cdf(np.cumsum(table.ravel()), generator.random(int(events.sum())))
-        rows, columns = np.divmod(cells, table.shape[1])
-        index = np.repeat(owners, events)
-        np.add.at(totals[0], index, first_axis[rows])
-        np.add.at(totals[1], index, second_axis[columns])
+        return table, joint.axes[first_at], joint.axes[1 - first_at]
 
-        return np.minimum(totals[0], self.caps[0].amount), np.minimum(totals[1], self.caps[1].amount)
+
+@dataclass(frozen=True, eq=False)
+class ShockDraw:
+    """Histories drawn from a shock model."""
+
+    losses: Losses
+    counts: dict[str, npt.NDArray[np.int64]]  # per sample, for "first", "second", "shared"
+    # per kind: (sample of each event, index of its payout: a support position, or a flat table cell)
+    events: dict[str, tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]]
 
 
 @dataclass(frozen=True, eq=False)
