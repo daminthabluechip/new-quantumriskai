@@ -107,7 +107,7 @@ def evaluate(request: EvaluateRequest) -> EvaluateResponse:
 
 
 def example() -> ExampleResponse:
-    """A small made-up distribution: two bonds of 10 counts, losses of 0 or 10 each."""
+    """A small made-up distribution: two bonds of 10 units, losses of 0 or 10 each."""
     request = EvaluateRequest.model_validate({
         "unit": {"currency": "XTS", "value": "1"}, "term_years": 1,
         "bonds": [{"name": "A", "principal": 10}, {"name": "B", "principal": 10}], "threshold": 10,
@@ -121,7 +121,7 @@ def example() -> ExampleResponse:
     })
     return ExampleResponse(
         description=(
-            "A made-up distribution of two independent bonds, each losing all 10 counts with probability 0.1. "
+            "A made-up distribution of two independent bonds, each losing all 10 units with probability 0.1. "
             "It is not the ADB model."
         ),
         request=request, response=evaluate(request),

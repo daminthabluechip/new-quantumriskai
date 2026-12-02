@@ -4,6 +4,7 @@ import { DashboardPage } from '../pages/DashboardPage'
 import { DataManagementPage } from '../pages/DataManagementPage'
 import { ExperimentHistoryPage } from '../pages/ExperimentHistoryPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { WorkedExamplePage } from '../pages/WorkedExamplePage'
 import { ReportsPage } from '../pages/ReportsPage'
 import { ResultsComparisonPage } from '../pages/ResultsComparisonPage'
 import { ScenarioConfigurationPage } from '../pages/ScenarioConfigurationPage'
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
     element: <AppLayout />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: 'example', element: <WorkedExamplePage /> },
       { path: 'data', element: <DataManagementPage /> },
       { path: 'scenarios', element: <ScenarioConfigurationPage /> },
       { path: 'simulation', element: <SimulationCenterPage /> },

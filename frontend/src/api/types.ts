@@ -68,3 +68,59 @@ export interface CatalogResponse {
   risk_targets: RiskTargetOut[]
   benchmark: BenchmarkConfigOut
 }
+
+/** The risk engine (backend/app/schemas/engine.py). Values come from the engine; the browser never calculates them. */
+export interface EngineBond {
+  name: string
+  principal: number
+}
+
+export interface EngineRequest {
+  unit: { currency: string; value: string }
+  term_years: number
+  bonds: [EngineBond, EngineBond]
+  threshold: number | null
+  cells: { first_loss: number; second_loss: number; probability: number }[]
+  omitted_mass: number
+  source: string
+  synthetic: true
+}
+
+export type TargetStatus = 'evaluated' | 'bounded' | 'not_computed'
+
+export interface EngineTargetResult {
+  key: string
+  code: string
+  name: string
+  definition: string
+  quantity: 'probability' | 'money_counts'
+  status: TargetStatus
+  value: number | null
+  lower: number | null
+  upper: number | null
+  unit: string | null
+  omitted_mass_used: number | null
+  reason: string | null
+  notes: string[]
+}
+
+export interface EngineResponse {
+  model_version: string
+  source: string
+  synthetic: boolean
+  term_years: number
+  unit: string
+  threshold: number | null
+  input_hash: string
+  seal: string
+  results: EngineTargetResult[]
+  assumptions: string[]
+  bounds_note: string
+  use: string
+}
+
+export interface EngineExample {
+  description: string
+  request: EngineRequest
+  response: EngineResponse
+}

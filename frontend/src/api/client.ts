@@ -47,7 +47,16 @@ export function apiUrl(path: string): string {
   return `${API_BASE_URL}${API_PREFIX}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-export async function apiGet<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export function apiGet<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return apiRequest<T>('GET', path, undefined, options)
+}
+
+/** POST a JSON body. Used only to ask the backend to calculate; nothing is calculated in the browser. */
+export function apiPost<T>(path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
+  return apiRequest<T>('POST', path, body, options)
+}
+
+async function apiRequest<T>(method: 'GET' | 'POST', path: string, body: unknown, options: RequestOptions): Promise<T> {
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -62,8 +71,9 @@ export async function apiGet<T>(path: string, options: RequestOptions = {}): Pro
   let response: Response
   try {
     response = await fetch(apiUrl(path), {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
+      method,
+      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     })
   } catch (cause) {

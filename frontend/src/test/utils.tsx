@@ -2,7 +2,15 @@ import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import { routes } from '../app/routes'
-import type { CatalogResponse, HealthResponse, VersionResponse } from '../api/types'
+import type {
+  CatalogResponse,
+  EngineExample,
+  EngineRequest,
+  EngineResponse,
+  EngineTargetResult,
+  HealthResponse,
+  VersionResponse,
+} from '../api/types'
 import { BackendStatusProvider } from '../context/BackendStatusContext'
 
 export const HEALTH_OK: HealthResponse = {
@@ -17,8 +25,9 @@ export const HEALTH_OK: HealthResponse = {
     { name: 'scientific_stack', status: 'ok', detail: 'numpy, scipy, pandas importable' },
     {
       name: 'risk_engine',
-      status: 'not_implemented',
-      detail: 'Mathematical engine not implemented. ADB benchmark reproduction blocked pending official materials.',
+      status: 'ok',
+      detail:
+        'Engine 0.1.0: the five risk targets can be evaluated on synthetic distributions supplied by the caller. ADB benchmark reproduction is blocked pending official materials; estimators and experiments are not exposed.',
     },
     { name: 'database', status: 'not_configured', detail: 'PostgreSQL not configured.' },
   ],
@@ -59,6 +68,67 @@ export const CATALOG_OK: CatalogResponse = {
   },
 }
 
+/**
+ * A made-up request and response for the worked example. The response values are deliberately NOT what the real
+ * engine returns for this request, so a test fails if the page ever calculates a value instead of showing the API's.
+ */
+export const EXAMPLE_REQUEST: EngineRequest = {
+  unit: { currency: 'XTS', value: '1' },
+  term_years: 1,
+  bonds: [
+    { name: 'A', principal: 10 },
+    { name: 'B', principal: 10 },
+  ],
+  threshold: 10,
+  cells: [
+    { first_loss: 0, second_loss: 0, probability: 0.81 },
+    { first_loss: 0, second_loss: 10, probability: 0.09 },
+    { first_loss: 10, second_loss: 0, probability: 0.09 },
+    { first_loss: 10, second_loss: 10, probability: 0.01 },
+  ],
+  omitted_mass: 0,
+  source: 'synthetic worked example',
+  synthetic: true,
+}
+
+export function targetResult(key: string, overrides: Partial<EngineTargetResult> = {}): EngineTargetResult {
+  const base: Record<string, Pick<EngineTargetResult, 'code' | 'name' | 'definition' | 'quantity'>> = {
+    expected_loss: { code: 'R1', name: 'Expected principal loss', definition: 'E[L]', quantity: 'money_counts' },
+    joint_attachment: { code: 'R2', name: 'Joint attachment probability', definition: 'P(L1 > 0 and L2 > 0)', quantity: 'probability' },
+    exceedance: { code: 'R3', name: 'Portfolio exceedance probability', definition: 'P(L > T)', quantity: 'probability' },
+    stop_loss: { code: 'R4', name: 'Expected stop-loss', definition: 'E[max(L − T, 0)]', quantity: 'money_counts' },
+    both_exhausted: { code: 'R5', name: 'Both bonds exhausted', definition: 'P(L1 = P1 and L2 = P2)', quantity: 'probability' },
+  }
+  return {
+    key, ...base[key]!, status: 'evaluated', value: 0, lower: 0, upper: 0, unit: null, omitted_mass_used: 0,
+    reason: null, notes: [], ...overrides,
+  }
+}
+
+export function engineResponse(results: EngineTargetResult[], threshold: number | null = 10): EngineResponse {
+  return {
+    model_version: '0.1.0', source: 'synthetic worked example', synthetic: true, term_years: 1, unit: '1 XTS', threshold,
+    input_hash: 'a'.repeat(64), seal: 'b'.repeat(64), results,
+    assumptions: ['Evaluated on the supplied joint loss distribution exactly as given; probabilities are never rescaled.'],
+    bounds_note: 'Lower and upper are truncation bounds from probability that the distribution does not list. They are not confidence intervals. A bounded result has no single value.',
+    use: 'Decision support only. Not a guaranteed payout.',
+  }
+}
+
+export const EXAMPLE_RESPONSE = engineResponse([
+  targetResult('expected_loss', { value: 3.5, lower: 3.5, upper: 3.5, unit: '1 XTS' }),
+  targetResult('joint_attachment', { value: 0.5, lower: 0.5, upper: 0.5 }),
+  targetResult('exceedance', { value: 0.0123, lower: 0.0123, upper: 0.0123 }),
+  targetResult('stop_loss', { value: 0.1, lower: 0.1, upper: 0.1, unit: '1 XTS' }),
+  targetResult('both_exhausted', { value: 0.01, lower: 0.01, upper: 0.01 }),
+])
+
+export const EXAMPLE_OK: EngineExample = {
+  description: 'A made-up distribution of two independent bonds. It is not the ADB model.',
+  request: EXAMPLE_REQUEST,
+  response: EXAMPLE_RESPONSE,
+}
+
 type Route = Record<string, () => Response | Promise<Response>>
 
 export function jsonResponse(body: unknown, status = 200): Response {
@@ -74,6 +144,8 @@ export function mockApi(overrides: Route = {}) {
     '/api/v1/health': () => jsonResponse(HEALTH_OK),
     '/api/v1/version': () => jsonResponse(VERSION_OK),
     '/api/v1/catalog': () => jsonResponse(CATALOG_OK),
+    '/api/v1/engine/example': () => jsonResponse(EXAMPLE_OK),
+    '/api/v1/engine/evaluate': () => jsonResponse(EXAMPLE_RESPONSE),
     ...overrides,
   }
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {

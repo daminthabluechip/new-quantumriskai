@@ -28,3 +28,16 @@ export function humanize(value: string): string {
   const text = value.replace(/_/g, ' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+/** A probability written as a percentage, for display only: 0.01 becomes "1%". */
+export function formatPercent(probability: number): string {
+  const percent = probability * 100
+  if (percent === 0) return '0%'
+  return `${percent.toLocaleString('en-US', { maximumSignificantDigits: 3, maximumFractionDigits: 12 })}%`
+}
+
+/** An amount in whole counts of the test unit, for display only. */
+export function formatUnits(amount: number): string {
+  const text = amount.toLocaleString('en-US', { maximumSignificantDigits: 4, maximumFractionDigits: 12 })
+  return `${text} ${amount === 1 ? 'unit' : 'units'}`
+}

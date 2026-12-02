@@ -11,7 +11,7 @@ describe('dashboard backend connection', () => {
     expect(await within(card).findByText('API connected')).toBeInTheDocument()
     expect(within(card).getByText('QuantumRisk AI API')).toBeInTheDocument()
     expect(within(card).getByText('Risk engine')).toBeInTheDocument()
-    expect(within(card).getByText('Not implemented')).toBeInTheDocument()
+    expect(within(card).getByText(/five risk targets can be evaluated on synthetic distributions/)).toBeInTheDocument()
     expect(within(screen.getByTestId('backend-status-pill')).getByText('API connected')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/v1/health'))).toBe(true)
   })

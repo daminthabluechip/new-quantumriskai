@@ -15,7 +15,7 @@ describe('demonstration data labelling', () => {
 
   it('does not show demonstration data on pages without charts', async () => {
     mockApi()
-    for (const path of ['/data', '/scenarios', '/simulation', '/reports']) {
+    for (const path of ['/example', '/data', '/scenarios', '/simulation', '/reports']) {
       const { unmount } = renderApp(path)
       await screen.findByRole('heading', { level: 1 })
       expect(screen.queryByRole('note', { name: 'Demonstration data notice' })).not.toBeInTheDocument()

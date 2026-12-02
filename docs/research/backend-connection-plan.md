@@ -58,4 +58,27 @@ Hand-calculated values for a small distribution (independent of the engine's cod
 - A swapped-columns bug in the backend was invisible to my first tests because two cells had equal probabilities.
 - The seal needed its own test for relabelling a final zero as bounded: that relabelling is legal for one result alone.
 
-**Limits:** the seal is not security. The endpoint accepts a request body but stores and logs nothing. The frontend does not use the endpoint yet.
+**Limits:** the seal is not security. The endpoint accepts a request body but stores and logs nothing.
+
+## 6. Worked Example page (2 December 2026)
+
+Requested next: "Build the frontend page for the worked examples and anyone can understand." **Implemented; awaits review. Not committed.**
+
+**What it is:** a page at `/example` ("Worked Example" in the sidebar). It tells the story of two bonds in plain words, lists every outcome with its chance as a percentage, and answers the five risk questions in sentences. The reader can move the line (threshold), remove it, or hide the rarest outcome, and each change is sent to the engine through `POST /api/v1/engine/evaluate`. A trust panel shows the labels the specification requires; a glossary explains the words.
+
+**Rules kept:**
+- **The frontend never calculates a risk value.** It formats numbers the engine returned (a probability as a percentage, an amount as units). The tests use mock answers that are deliberately not what the inputs would give, so they fail if the page ever calculates a value.
+- Made-up inputs are labelled "MADE-UP NUMBERS" on the page. The other pages' "DEMO DATA" labels are unchanged: this page shows real engine output on invented inputs, not placeholders.
+- A range is shown as a range, never as one number; an answer that needs a line says so; engine refusals are shown with their message.
+
+**Files:** `pages/WorkedExamplePage.tsx`; `components/example/` (`ExampleWorkspace`, `ScenarioTable`, `TargetAnswerCard`, `TrustPanel`, `Glossary`); `apiPost` in `api/client.ts`; engine types in `api/types.ts`; two formatters in `lib/format.ts`. The backend example text now says "units" like the page.
+
+**Existing tests edited (planned):** the sidebar test lists eight pages; the demonstration-label test also covers `/example`; the health mock mirrors the real backend (the engine is available) and the dashboard test checks that text.
+
+**Results:** the frontend has 78 tests (29 before). **15 planted bugs, each caught by at least two tests:** percent not scaled, new line not sent, commonest outcome hidden, hidden chance not declared, range shown as one number, missing answer labelled final, back-to-original calling the engine, engine errors hidden, unknown row hidden, POST without a body, always plural, trust labels from the first answer, use label dropped, navigation item missing, unknown-chance sentence dropped. The first pass caught nine of them by one test each; nine tests were added.
+
+**Checked live:** the page was rendered once against the running backend (original, rarest outcome hidden, line removed). Its sentences read as intended, and the real response shape matched the mocks.
+
+**Tool problem, not a code problem:** from about 15:31 the frontend tests failed from Git Bash (`npx vitest`) with "Vitest failed to find the current suite", while the same tests passed from PowerShell and in a clean checkout of the committed code. Clearing the vitest caches did not help; the cause was not found. Run frontend tests from PowerShell (`scripts\test.ps1` does).
+
+**Limits:** it is one example, in English only. It was read in a test browser (jsdom), not a real browser, so layout and colours were not looked at by eye. No automated accessibility audit was run beyond roles, labels and text alternatives for status.

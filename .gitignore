@@ -36,3 +36,4 @@ benchmarks/adb/**
 Thumbs.db
 .DS_Store
 
+**/ .docs/
