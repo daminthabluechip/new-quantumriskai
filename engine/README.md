@@ -90,6 +90,8 @@ Design decisions are recorded in [ADR 0001](../docs/architecture/adr/0001-engine
 
 ## Risk targets (E2): rules to know
 
+> **Reports are sealed (R1).** A `MetricsReport` carries a hash of everything in it, and a result's status must agree with its omitted probability. A relabelled or altered report is rejected. This is **not security**: use `check_report(report, distribution, bonds, threshold)` wherever a report reaches code that did not compute it. It recomputes from the inputs.
+
 - **Engine validation rule:** every bond loss must lie in `0 .. principal`, including grid values with zero probability.
 - One optional threshold `T` serves both R3 (`L > T`, strict) and R4 (`max(L − T, 0)`). Without it, both are *not computed*.
 - All money must use an identical unit. Nothing is converted.

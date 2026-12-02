@@ -22,8 +22,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description=(
-            "QuantumRisk AI API foundation. Risk algorithms are not implemented yet; "
-            "no endpoint returns benchmark results."
+            "QuantumRisk AI API. The engine evaluates the five risk targets on synthetic loss "
+            "distributions supplied by the caller. No endpoint returns ADB benchmark results."
         ),
         openapi_url=f"{settings.api_prefix}/openapi.json",
         docs_url=f"{settings.api_prefix}/docs",

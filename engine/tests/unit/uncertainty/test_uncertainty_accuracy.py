@@ -21,6 +21,7 @@ from fixtures.synthetic_distributions import (
 )
 from quantumrisk.analytics import ResultStatus, TargetId, evaluate_distribution
 from quantumrisk.analytics import accuracy as acc
+from quantumrisk.analytics.results import seal_report
 from quantumrisk.analytics.accuracy import AccuracyStatus, ReferenceProblem, measure_coverage, measure_errors
 from quantumrisk.analytics.intervals import (
     BinomialCounts,
@@ -156,8 +157,13 @@ def relabelled_result():
 
 
 def forged_report():
+    # Planned edit after the R1 seal (2 December 2026): replace() is now refused by the seal itself, so the
+    # report is forged WITH a matching seal, which is the harder case. E3 must still refuse it as a reference.
     report = evaluate_distribution(missing_declared(), SYN_A_BONDS)
-    return dataclasses.replace(report, results=report.results[:4] + (relabelled_result(),))
+    return seal_report(
+        report.results[:4] + (relabelled_result(),), report.source, report.synthetic, report.term,
+        report.engine_version, report.input_hash,
+    )
 
 
 @pytest.mark.parametrize(

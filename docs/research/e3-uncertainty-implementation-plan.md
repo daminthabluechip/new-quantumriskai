@@ -75,7 +75,9 @@
 
 **Consequence for E3:** more distributions give `BOUNDED` results than before, and **a bounded result is never used as a reference** (§9). A future exact engine that truncates event counts (E5 to E7) will normally produce bounded results. For those, E3 will report accuracy as not available. How to measure accuracy against truncated references must be decided then.
 
-### 0.2 R1: still open outside E3
+### 0.2 R1: fixed on 2 December 2026
+
+**Resolved** by the result seal and `check_report`; see the [backend connection plan](backend-connection-plan.md). The text below is the original description.
 
 E2's `MetricResult` and `MetricsReport` accept hand-altered states, for example a bounded result relabelled as final. E2 itself does not produce them. **E3 is protected** because it accepts only inputs and runs E2 itself. **R1 stays open for every other consumer of E2 results and must be resolved before backend integration.**
 

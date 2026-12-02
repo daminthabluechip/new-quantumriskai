@@ -25,7 +25,8 @@ def test_catalog_lists_spec_content(client: TestClient) -> None:
 def test_catalog_marks_missing_information(client: TestClient) -> None:
     body = client.get("/api/v1/catalog").json()
     assert all(s["definition_status"] == "pending_official_material" for s in body["scenarios"])
-    assert all(t["implementation_status"] == "not_started" for t in body["risk_targets"])
+    # The engine evaluates the targets on supplied synthetic distributions; the ADB model is missing.
+    assert all(t["implementation_status"] == "in_progress" for t in body["risk_targets"])
     assert any("Threshold T" in item for item in body["benchmark"]["missing"])
     assert any("reference values" in item for item in body["benchmark"]["missing"])
 

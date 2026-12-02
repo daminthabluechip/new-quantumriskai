@@ -55,7 +55,7 @@ from quantumrisk.analytics.inputs import (
     require_same_unit,
     threshold_counts,
 )
-from quantumrisk.analytics.results import MetricResult, MetricsReport, ResultStatus
+from quantumrisk.analytics.results import MetricResult, MetricsReport, ResultStatus, seal_report
 from quantumrisk.analytics.targets import (
     MISSING_THRESHOLD_REASON,
     QuantityKind,
@@ -246,11 +246,29 @@ def evaluate_distribution(
     bonds = require_bond_pair(bonds)
     counts = threshold_counts(threshold, bonds)
     prepared = _prepare(distribution, bonds)
-    return MetricsReport(
-        results=tuple(_evaluate_target(t, prepared, bonds, threshold, counts) for t in TargetId),
-        source=distribution.source,
-        synthetic=distribution.synthetic,
-        term=distribution.term,
-        engine_version=__version__,
-        input_hash=config_hash({"distribution": distribution, "bonds": bonds, "threshold": threshold}),
+    return seal_report(
+        tuple(_evaluate_target(t, prepared, bonds, threshold, counts) for t in TargetId),
+        distribution.source,
+        distribution.synthetic,
+        distribution.term,
+        __version__,
+        config_hash({"distribution": distribution, "bonds": bonds, "threshold": threshold}),
     )
+
+
+def check_report(
+    report: MetricsReport, distribution: LossDistribution, bonds: BondPair, threshold: Money | None = None
+) -> None:
+    """Raise unless ``report`` is exactly what E2 computes from these inputs (R1).
+
+    Recomputes from the inputs, so it does not rely on the seal. Use it wherever a report
+    reaches code that did not just compute it.
+    """
+    if not isinstance(report, MetricsReport):
+        raise EngineValidationError("report", f"must be a MetricsReport, got {type(report).__name__}")
+    report.verify_seal()
+    fresh = evaluate_distribution(distribution, bonds, threshold)
+    if report != fresh:
+        differing = [r.target.value for r, f in zip(report.results, fresh.results) if r != f]
+        where = ", ".join(differing) if differing else "its labels or hashes"
+        raise EngineValidationError("report", f"is not what E2 computes from these inputs: differs in {where}")

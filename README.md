@@ -23,6 +23,7 @@ This repository contains the **application foundation and ten engine steps: core
 | Run records: a manifest and exact replay for synthetic engine runs | Implemented |
 | Comparison tool: methods compared under rules read from a file (rules version 1 approved 2 December 2026; draft reports are exploratory) | Implemented, awaiting review |
 | Quantum-inspired (**classical**) tensor-train method for synthetic models; **comparison with classical methods prepared but not yet run, no advantage claimed** | Implemented, awaiting review |
+| Backend connection: `POST /api/v1/engine/evaluate` evaluates the five risk targets on a **synthetic** distribution you supply. The frontend does not use it yet | Implemented, awaiting review |
 | **Rest of the engine** (ADB model) | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |

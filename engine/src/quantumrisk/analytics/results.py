@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from quantumrisk.analytics.targets import QuantityKind, TargetId, definition_of
-from quantumrisk.core import Duration, EngineValidationError, Money, MoneyUnit
+from quantumrisk.core import Duration, EngineValidationError, Money, MoneyUnit, config_hash
 
 
 class ResultStatus(str, Enum):
@@ -49,6 +49,16 @@ class MetricResult:
             raise EngineValidationError("result", f"probability bound {self.upper} exceeds 1")
         if self.status is ResultStatus.EVALUATED and self.lower != self.upper:
             raise EngineValidationError("result", "EVALUATED requires equal bounds")
+        # R1: a bounded result cannot be relabelled as final, nor the reverse.
+        mass = self.omitted_mass_used
+        if mass is None or isinstance(mass, bool) or not math.isfinite(mass) or not 0.0 <= mass <= 1.0:
+            raise EngineValidationError("result", "a computed result needs omitted_mass_used between 0 and 1")
+        if self.status is ResultStatus.BOUNDED and mass == 0.0:
+            raise EngineValidationError("result", "BOUNDED needs omitted probability above 0")
+        if self.status is ResultStatus.EVALUATED and mass > 0.0 and self.lower != 0.0:
+            raise EngineValidationError(
+                "result", "EVALUATED with omitted probability is allowed only when the value is exactly 0"
+            )
 
     @property
     def value(self) -> float:
@@ -69,10 +79,46 @@ class MetricsReport:
     term: Duration
     engine_version: str
     input_hash: str
+    seal: str  # a hash of everything above; see ``report_seal``
 
     def __post_init__(self) -> None:
         if tuple(r.target for r in self.results) != tuple(TargetId):
             raise EngineValidationError("results", "must contain all five targets in order R1..R5")
+        self.verify_seal()
+
+    def verify_seal(self) -> None:
+        """Raise if the report no longer matches its seal (it was altered after it was sealed).
+
+        The seal is **not security**: anyone can build a matching seal with ``seal_report``.
+        It catches careless changes. The authority is ``check_report``, which recomputes
+        the report from its inputs.
+        """
+        expected = report_seal(
+            self.results, self.source, self.synthetic, self.term, self.engine_version, self.input_hash
+        )
+        if self.seal != expected:
+            raise EngineValidationError("seal", "the report does not match its seal: it has been altered")
 
     def result(self, target: TargetId) -> MetricResult:
         return self.results[list(TargetId).index(target)]
+
+
+def report_seal(
+    results: tuple[MetricResult, ...], source: str, synthetic: bool, term: Duration, engine_version: str,
+    input_hash: str,
+) -> str:
+    return config_hash({
+        "kind": "metrics_report", "results": results, "source": source, "synthetic": synthetic, "term": term,
+        "engine_version": engine_version, "input_hash": input_hash,
+    })
+
+
+def seal_report(
+    results: tuple[MetricResult, ...], source: str, synthetic: bool, term: Duration, engine_version: str,
+    input_hash: str,
+) -> MetricsReport:
+    """The only intended way to build a report: it computes the seal."""
+    return MetricsReport(
+        results, source, synthetic, term, engine_version, input_hash,
+        report_seal(results, source, synthetic, term, engine_version, input_hash),
+    )

@@ -14,6 +14,7 @@ No ADB benchmark value is contained anywhere in this package.
 
 from quantumrisk.analytics.expectation import (
     both_exhausted,
+    check_report,
     evaluate_distribution,
     exceedance,
     expected_loss,
@@ -48,6 +49,7 @@ __all__ = [
     "TargetDefinition",
     "TargetId",
     "both_exhausted",
+    "check_report",
     "evaluate_distribution",
     "evaluate_pointwise",
     "exceedance",

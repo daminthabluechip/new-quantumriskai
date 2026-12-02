@@ -19,15 +19,16 @@ def test_health_reports_components_honestly(client: TestClient) -> None:
     assert components == {
         "api": "ok",
         "scientific_stack": "ok",
-        "risk_engine": "not_implemented",
+        "risk_engine": "ok",
         "database": "not_configured",
     }
 
 
 def test_health_states_unimplemented_parts_plainly(client: TestClient) -> None:
     details = {c["name"]: c["detail"] for c in client.get("/api/v1/health").json()["components"]}
-    assert "not implemented" in details["risk_engine"]
+    assert "synthetic" in details["risk_engine"]
     assert "blocked pending official materials" in details["risk_engine"]
+    assert "not exposed" in details["risk_engine"]
     assert details["database"] == "PostgreSQL not configured."
 
 

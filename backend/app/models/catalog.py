@@ -37,7 +37,8 @@ class RiskTarget:
     name: str
     definition: str  # verbatim from spec §4
     interpretation: str  # verbatim from spec §4
-    implementation_status: Status = "not_started"
+    # In progress: the engine evaluates the target on a supplied synthetic distribution; the ADB model is missing.
+    implementation_status: Status = "in_progress"
 
 
 PRODUCT_MODULES: tuple[ProductModule, ...] = (
@@ -47,7 +48,7 @@ PRODUCT_MODULES: tuple[ProductModule, ...] = (
     ProductModule("M4", "Classical benchmark engine", "MVP"),
     ProductModule("M5", "Quantum-inspired engine", "MVP research"),
     ProductModule("M6", "Scenario manager", "MVP"),
-    ProductModule("M7", "Risk analytics", "MVP"),
+    ProductModule("M7", "Risk analytics", "MVP", "in_progress"),
     ProductModule("M8", "Experiment tracking", "MVP"),
     ProductModule("M9", "Web dashboard", "Phase 2", "in_progress"),
     ProductModule("M10", "Enterprise integration", "Commercial"),

@@ -8,6 +8,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 from app.core.config import Settings
 from app.schemas.system import ComponentStatus, HealthResponse, VersionResponse
+from app.services import engine_service
 
 _STARTED_AT = time.monotonic()
 
@@ -36,18 +37,25 @@ def _scientific_stack_status() -> ComponentStatus:
     return ComponentStatus(name="scientific_stack", status="ok", detail="numpy, scipy, pandas importable")
 
 
+def _risk_engine_status() -> ComponentStatus:
+    if not engine_service.engine_available():
+        return ComponentStatus(name="risk_engine", status="unavailable", detail="The calculation engine cannot be loaded.")
+    return ComponentStatus(
+        name="risk_engine",
+        status="ok",
+        detail=(
+            f"Engine {engine_service.ENGINE_VERSION}: the five risk targets can be evaluated on synthetic "
+            "distributions supplied by the caller. ADB benchmark reproduction is blocked pending official "
+            "materials; estimators and experiments are not exposed."
+        ),
+    )
+
+
 def get_health(settings: Settings) -> HealthResponse:
     components = [
         ComponentStatus(name="api", status="ok"),
         _scientific_stack_status(),
-        ComponentStatus(
-            name="risk_engine",
-            status="not_implemented",
-            detail=(
-                "Mathematical engine not implemented. ADB benchmark reproduction "
-                "blocked pending official materials."
-            ),
-        ),
+        _risk_engine_status(),
         ComponentStatus(name="database", status="not_configured", detail="PostgreSQL not configured."),
     ]
     required_ok = all(c.status == "ok" for c in components if c.name in {"api", "scientific_stack"})
