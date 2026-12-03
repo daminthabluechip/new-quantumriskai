@@ -5,7 +5,7 @@ import { NAV_ITEMS } from '../app/navigation'
 import { mockApi, renderApp } from './utils'
 
 describe('application shell', () => {
-  it('renders the sidebar with all eight pages', async () => {
+  it('renders the sidebar with all nine pages', async () => {
     mockApi()
     renderApp('/')
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
@@ -13,6 +13,7 @@ describe('application shell', () => {
     expect(links.map((l) => l.textContent)).toEqual([
       'Home',
       'How it works',
+      'Try your own',
       'Data',
       'Scenarios',
       'Run a test',

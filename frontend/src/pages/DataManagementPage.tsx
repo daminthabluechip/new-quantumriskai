@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { getDemoModel } from '../api/endpoints'
 import { DatabaseIcon } from '../components/icons'
 import { Card } from '../components/ui/Card'
@@ -67,8 +68,13 @@ export function DataManagementPage() {
         <Card title="Your own data">
           <EmptyState
             icon={<DatabaseIcon />}
-            title="Not available yet"
-            description="Uploading your own data isn't available in this version."
+            title="Type your own numbers"
+            description="File upload isn't available. You can type sample numbers and get the answers."
+            action={
+              <Link to="/try" className="rounded-lg bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700">
+                Try your own
+              </Link>
+            }
           />
         </Card>
       </div>

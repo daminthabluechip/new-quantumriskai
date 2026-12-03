@@ -123,3 +123,10 @@ export const BookIcon = (p: IconProps) => (
     <path d="M20 5.5C20 4.7 19.3 4 18.5 4H13v15h5.5c.8 0 1.5.7 1.5 1.5z" />
   </Icon>
 )
+
+export const PencilIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20l4-1L19 8l-3-3L5 16z" />
+    <path d="M14 7l3 3" />
+  </Icon>
+)

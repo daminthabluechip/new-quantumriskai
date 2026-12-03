@@ -484,7 +484,7 @@ describe('Data and Scenarios', () => {
     expect(card).toHaveTextContent('3.5%')
     expect(card).toHaveTextContent('1.5%')
     expect(screen.queryByRole('button', { name: /Upload/ })).not.toBeInTheDocument()
-    expect(screen.getByText(/Uploading your own data isn't available in this version/)).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Try your own' })).toHaveAttribute('href', '/try')
     expect(document.body.textContent).not.toMatch(/Specification|§/)
   })
   it('shows the three conditions of the example, and one line about the official scenarios', async () => {

@@ -9,6 +9,7 @@ import { ReportsPage } from '../pages/ReportsPage'
 import { ResultsComparisonPage } from '../pages/ResultsComparisonPage'
 import { ScenarioConfigurationPage } from '../pages/ScenarioConfigurationPage'
 import { SimulationCenterPage } from '../pages/SimulationCenterPage'
+import { TryYourOwnPage } from '../pages/TryYourOwnPage'
 
 export const routes: RouteObject[] = [
   {
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'example', element: <WorkedExamplePage /> },
+      { path: 'try', element: <TryYourOwnPage /> },
       { path: 'data', element: <DataManagementPage /> },
       { path: 'scenarios', element: <ScenarioConfigurationPage /> },
       { path: 'simulation', element: <SimulationCenterPage /> },

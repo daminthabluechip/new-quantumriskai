@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react'
-import { BookIcon, ChartIcon, CpuIcon, DashboardIcon, DatabaseIcon, HistoryIcon, ReportIcon, SlidersIcon } from '../components/icons'
+import { BookIcon, PencilIcon, ChartIcon, CpuIcon, DashboardIcon, DatabaseIcon, HistoryIcon, ReportIcon, SlidersIcon } from '../components/icons'
 
 export interface NavItem {
   path: string
@@ -10,6 +10,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { path: '/', label: 'Home', icon: DashboardIcon },
   { path: '/example', label: 'How it works', icon: BookIcon },
+  { path: '/try', label: 'Try your own', icon: PencilIcon },
   { path: '/data', label: 'Data', icon: DatabaseIcon },
   { path: '/scenarios', label: 'Scenarios', icon: SlidersIcon },
   { path: '/simulation', label: 'Run a test', icon: CpuIcon },
