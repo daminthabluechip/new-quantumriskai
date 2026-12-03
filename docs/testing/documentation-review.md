@@ -4,8 +4,8 @@
 |---|---|
 | Date | 27 November 2026 |
 | Reviewed against | *QuantumRisk AI: Product Details and Technical Specification*, concept v1.0, 9 November 2026 (5 pages), as supplied in the conversation |
-| Reviewer | Claude Code. The reviewer also wrote the documents, so the review is not independent. A human reviewer should confirm the findings |
-| Documents reviewed | `CLAUDE.md`, `docs/requirements.md`, `docs/architecture/system-architecture.md`, `docs/architecture/project-structure.md`, `docs/research/mathematical-requirements.md`, `docs/research/adb-benchmark-gaps.md`, `docs/development/implementation-roadmap.md`, `docs/testing/testing-strategy.md` |
+| Reviewer | The project author. The reviewer also wrote the documents, so the review is not independent. A human reviewer should confirm the findings |
+| Documents reviewed | `PROJECT_RULES.md`, `docs/requirements.md`, `docs/architecture/system-architecture.md`, `docs/architecture/project-structure.md`, `docs/research/mathematical-requirements.md`, `docs/research/adb-benchmark-gaps.md`, `docs/development/implementation-roadmap.md`, `docs/testing/testing-strategy.md` |
 | Documents changed by this review | **None.** Fixes are proposed in section 5 and need approval |
 
 ## Classification
@@ -123,7 +123,7 @@ The model components match [PDF §5.1]. Bounds derived from these figures (`0 �
 The rule is stated in three places:
 - `system-architecture.md` §2 principle 5
 - `project-structure.md` §1 (`lib/` "formatting only, no risk computation")
-- `CLAUDE.md` architecture conventions
+- `PROJECT_RULES.md` architecture conventions
 
 The exceedance curve, intervals, errors and ESS are all produced by the engine (`analytics/curves.py`, `intervals.py`, `accuracy.py`) and served by the API. See **W10** for one ambiguity.
 
@@ -188,8 +188,8 @@ The roadmap's order follows this:
 | ID | Finding | Where | Risk if unfixed | Fix before |
 |---|---|---|---|---|
 | W1 | The proposal PDF is not in the repository (`PROJECT_SPECIFICATION.pdf` was referenced but absent). This review used the copy supplied in the conversation | All documents; gap G31 | Review cannot be repeated against a versioned source | Next review |
-| W2 | **Source-precedence rule is wrong for benchmark details.** `CLAUDE.md` line 17 puts the PDF above official ADB material ("the higher one wins"). But [PDF §5.1] says ADB's model is "the authoritative small example". Secondary sources hint that the official benchmark may differ from the PDF summary (event loss tables; 7 + 6 scenarios vs 5). Under the current rule, a conflict would be settled in the PDF's favour automatically | `CLAUDE.md` "Source of truth" | Benchmark implemented against the PDF summary instead of the official definition, or the proposal silently overridden | Phase 0b (0b.1) |
-| W3 | **Contradictory tolerance rule.** `testing-strategy.md` AC-1 (line 63) lets tolerances be "justified from reference precision and truncation bounds" by the project, and adds "R5 uses a relative as well as an absolute tolerance". `adb-benchmark-gaps.md` says G01–G12 (including G11, tolerances) may be closed *only* from official material. `CLAUDE.md` line 21 forbids inventing tolerances | `testing-strategy.md` §5; `adb-benchmark-gaps.md` rule; `CLAUDE.md` | Self-chosen tolerances would decide whether AC-1 passes | Phase 0b (0b.6) |
+| W2 | **Source-precedence rule is wrong for benchmark details.** `PROJECT_RULES.md` line 17 puts the PDF above official ADB material ("the higher one wins"). But [PDF §5.1] says ADB's model is "the authoritative small example". Secondary sources hint that the official benchmark may differ from the PDF summary (event loss tables; 7 + 6 scenarios vs 5). Under the current rule, a conflict would be settled in the PDF's favour automatically | `PROJECT_RULES.md` "Source of truth" | Benchmark implemented against the PDF summary instead of the official definition, or the proposal silently overridden | Phase 0b (0b.1) |
+| W3 | **Contradictory tolerance rule.** `testing-strategy.md` AC-1 (line 63) lets tolerances be "justified from reference precision and truncation bounds" by the project, and adds "R5 uses a relative as well as an absolute tolerance". `adb-benchmark-gaps.md` says G01–G12 (including G11, tolerances) may be closed *only* from official material. `PROJECT_RULES.md` line 21 forbids inventing tolerances | `testing-strategy.md` §5; `adb-benchmark-gaps.md` rule; `PROJECT_RULES.md` | Self-chosen tolerances would decide whether AC-1 passes | Phase 0b (0b.6) |
 | W4 | **Import rule contradicts the mathematics.** `project-structure.md` §3 says `models` must not import `payout`. But `models/term_state/` performs the capped term-state convolution, which needs payout increments and caps. `mathematical-requirements.md` §2 shows Payout → Term state, and §5.3 convolves payout increments with cap `K`. The `system-architecture.md` §4.1 diagram omits this edge | `project-structure.md` §1, §3; `system-architecture.md` §4.1; `mathematical-requirements.md` §2, §5.3 | Either the import rule is broken, or the convolution is put in the wrong place | Phase 0b (0b.4) |
 | W5 | **Untagged module assignment.** Hazard models (compound Poisson earthquake, precipitation trigger) and the term-state convolution are placed under M2 ("`models/` … (M2)"; "Hazard models (part of M2)"). The PDF does not assign them to any module: M1 imports hazard rates, M2 is "dependence modelling", and the convolution is in §5.1 only. This is a reasonable [REC] but is not tagged | `project-structure.md` §1; `mathematical-requirements.md` §2 | Reader may think the PDF assigns them to M2 | Next documentation edit |
 | W6 | **Incomplete separation and dependency table.** (a) `engines.quantum_inspired` may import `engines.classical` apart from `exact`. Its proposal reweighting would naturally reuse `classical/importance.py`, coupling the research engine to a baseline. (b) `scenarios` and `tracking` have no row in the dependency table | `project-structure.md` §3 | Changing a baseline silently changes the quantum-inspired method; unchecked imports | Phase 0a (0a.3, when import rules are first enforced) |

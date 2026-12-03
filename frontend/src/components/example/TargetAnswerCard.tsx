@@ -3,7 +3,7 @@ import { formatPercent, formatUnits } from '../../lib/format'
 import { StatusBadge } from '../ui/StatusBadge'
 
 /** The question each target answers, in everyday words. Fixed text; it contains no numbers. */
-const QUESTIONS: Record<string, string> = {
+export const QUESTIONS: Record<string, string> = {
   expected_loss: 'On average, how much do the two bonds lose together?',
   joint_attachment: 'How likely is it that both bonds lose something?',
   exceedance: 'How likely is it that the total loss goes above the line?',
@@ -82,12 +82,6 @@ export function TargetAnswerCard({ result, context }: { result: EngineTargetResu
         <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
       </div>
       <p className="mt-3 flex-1 text-sm text-slate-700">{sentence(result, context)}</p>
-      <details className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
-        <summary className="cursor-pointer font-medium text-slate-600">What is this called?</summary>
-        <p className="mt-1">
-          {result.name}. In the specification it is written <span className="font-mono text-slate-700">{result.definition}</span>.
-        </p>
-      </details>
     </article>
   )
 }

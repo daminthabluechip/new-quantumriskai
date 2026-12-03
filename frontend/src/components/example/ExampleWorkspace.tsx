@@ -81,37 +81,22 @@ export function ExampleWorkspace({ example }: { example: EngineExample }) {
 
   return (
     <div className="space-y-6">
-      <div
-        role="note"
-        aria-label="Worked example notice"
-        className="flex items-start gap-2 rounded-md border border-accent-100 bg-accent-50 px-3 py-2 text-sm text-accent-700"
-      >
-        <span className="shrink-0 rounded bg-accent-600 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-white">
-          MADE-UP NUMBERS
-        </span>
-        <span>
-          The case below is invented to teach. The answers are calculated by the real risk engine, not typed in. It is not the ADB
-          model and not a prediction.
-        </span>
-      </div>
-
-      <Card title="1. The situation" subtitle={example.description}>
+      <Card title="1. The situation">
         <p className="mb-4 max-w-3xl text-sm text-slate-700">
           Two bonds, {first.name} and {second.name}. Bond {first.name} can lose up to {formatUnits(first.principal)} and bond{' '}
           {second.name} up to {formatUnits(second.principal)} over {request.term_years}{' '}
-          {request.term_years === 1 ? 'year' : 'years'}. One unit is {request.unit.value} {request.unit.currency}, a code that is
-          reserved for testing and is not real money. This table lists what could happen and how likely each outcome is.
+          {request.term_years === 1 ? 'year' : 'years'}. The table shows what could happen and how likely each outcome is.
         </p>
         <ScenarioTable request={request} />
       </Card>
 
-      <Card title="2. Change something and watch the answers move" subtitle="Each change is sent to the risk engine, which calculates again.">
+      <Card title="2. Change something and watch the answers move">
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div>
             <label htmlFor="threshold" className="block text-sm font-medium text-slate-800">
-              The line (threshold T), in units
+              The line (threshold), in units
             </label>
-            <p className="text-xs text-slate-500">A level of total loss you choose to watch.</p>
+            <p className="text-xs text-slate-500">A level of total loss to watch.</p>
             <div className="mt-1 flex items-center gap-2">
               <input
                 id="threshold"
@@ -133,7 +118,7 @@ export function ExampleWorkspace({ example }: { example: EngineExample }) {
           </div>
           <div>
             <p className="text-sm font-medium text-slate-800">What if we did not know everything?</p>
-            <p className="text-xs text-slate-500">Hides the rarest outcome and treats its chance as unknown.</p>
+            <p className="text-xs text-slate-500">Hides the rarest outcome.</p>
             <div className="mt-1 flex items-center gap-2">
               <Button onClick={hideRarest} disabled={!canHide}>
                 Hide the rarest outcome
@@ -153,9 +138,9 @@ export function ExampleWorkspace({ example }: { example: EngineExample }) {
 
       <section aria-label="The five answers" aria-live="polite">
         <h2 className="mb-3 text-sm font-semibold text-slate-900">3. The five answers</h2>
-        {answer.status === 'loading' && <LoadingState label="Asking the risk engine…" />}
+        {answer.status === 'loading' && <LoadingState label="Calculating…" />}
         {answer.status === 'error' && (
-          <ErrorState error={answer.error} title="The risk engine could not answer" onRetry={() => setChanged({ ...request })} />
+          <ErrorState error={answer.error} title="Could not calculate" onRetry={() => setChanged({ ...request })} />
         )}
         {answer.status === 'success' && (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -171,12 +156,12 @@ export function ExampleWorkspace({ example }: { example: EngineExample }) {
       </section>
 
       {answer.status === 'success' && (
-        <Card title="4. How far can you trust this?" subtitle="Every answer carries these labels.">
+        <Card title="4. About these numbers">
           <TrustPanel response={answer.response} />
         </Card>
       )}
 
-      <Card title="Words used on this page">
+      <Card title="Words used here">
         <Glossary />
       </Card>
     </div>

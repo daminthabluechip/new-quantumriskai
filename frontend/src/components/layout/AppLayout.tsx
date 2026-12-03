@@ -15,7 +15,7 @@ export function AppLayout() {
         Skip to content
       </a>
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-      <div className="lg:pl-64">
+      <div className="lg:pl-64 print:pl-0">
         <TopBar onOpenMenu={() => setMenuOpen(true)} />
         <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />

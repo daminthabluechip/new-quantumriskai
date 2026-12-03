@@ -1,0 +1,728 @@
+{
+ "schema_version": 1,
+ "title": "Demonstration model (synthetic)",
+ "description": "A made-up case: twelve small exposures, six for bond A and six for bond B, can each lose nothing, a little or a lot. Which of three hidden conditions holds (calm, a regional shock, or a severe shock) decides how likely the losses are. It is invented for this demonstration and is not the ADB model.",
+ "synthetic": true,
+ "scenario": {
+  "unit": {
+   "currency": "XTS",
+   "value": "1"
+  },
+  "bonds": [
+   {
+    "name": "A",
+    "principal": 15
+   },
+   {
+    "name": "B",
+    "principal": 15
+   }
+  ],
+  "threshold": 18,
+  "model": {
+   "type": "units",
+   "term_years": 3,
+   "source": "synthetic 12-unit three-regime mixture",
+   "licence": "synthetic",
+   "synthetic": true,
+   "names": [
+    "A",
+    "B"
+   ],
+   "weights": [
+    0.95,
+    0.035,
+    0.015
+   ],
+   "conditionals": [
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.7,
+      0.2,
+      0.1
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.92,
+      0.06,
+      0.02
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.7,
+      0.2,
+      0.1
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.92,
+      0.06,
+      0.02
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.7,
+      0.2,
+      0.1
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.92,
+      0.06,
+      0.02
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.7,
+      0.2,
+      0.1
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.92,
+      0.06,
+      0.02
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.7,
+      0.2,
+      0.1
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.92,
+      0.06,
+      0.02
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.7,
+      0.2,
+      0.1
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ],
+    [
+     [
+      0.97,
+      0.025,
+      0.005
+     ],
+     [
+      0.92,
+      0.06,
+      0.02
+     ],
+     [
+      0.45,
+      0.3,
+      0.25
+     ]
+    ]
+   ],
+   "unit_bond": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1
+   ],
+   "payouts": [
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     2,
+     5
+    ]
+   ],
+   "caps": [
+    15,
+    15
+   ]
+  }
+ },
+ "regimes": [
+  {
+   "name": "Calm",
+   "weight": 0.95,
+   "plain": "Most of the time nothing much happens."
+  },
+  {
+   "name": "Regional shock",
+   "weight": 0.035,
+   "plain": "Bond A's exposures are hit much harder than bond B's."
+  },
+  {
+   "name": "Severe shock",
+   "weight": 0.015,
+   "plain": "Every exposure is hit hard at the same time."
+  }
+ ],
+ "levels": {
+  "payouts": [
+   0,
+   2,
+   5
+  ],
+  "meaning": "Loss of one exposure at its three levels, in units."
+ },
+ "budgets": [
+  4096,
+  16384,
+  65536
+ ],
+ "replicates": {
+  "min": 2,
+  "max": 20,
+  "default": 10
+ },
+ "default_seed": 2026,
+ "methods": {
+  "monte_carlo": {
+   "label": "Plain Monte Carlo",
+   "plain": "Draw many random cases and average the losses. Simple and unbiased, but rare events are seen rarely.",
+   "kind": "classical",
+   "settings": {
+    "type": "monte_carlo",
+    "probability_interval": "clopper_pearson",
+    "amount_interval": "student_t_iid",
+    "confidence_level": 0.95
+   }
+  },
+  "scrambled_sobol": {
+   "label": "Scrambled Sobol",
+   "plain": "Draw cases that are spread out evenly instead of purely at random. Often more accurate for the same effort.",
+   "kind": "classical",
+   "settings": {
+    "type": "scrambled_sobol",
+    "count_limits": null,
+    "confidence_level": 0.95
+   }
+  },
+  "stratified": {
+   "label": "Stratified sampling",
+   "plain": "Sample each hidden condition (calm, regional, severe) separately and combine them with their exact weights.",
+   "kind": "classical",
+   "settings": {
+    "type": "stratified",
+    "strata": {
+     "kind": "regime"
+    },
+    "allocation": "proportional",
+    "minimum_per_stratum": 2,
+    "neyman_target": null,
+    "pilot_per_stratum": null,
+    "confidence_level": 0.95
+   }
+  },
+  "importance": {
+   "label": "Importance sampling",
+   "plain": "Draw the rare severe cases more often, then correct each draw with a weight so the answer stays fair.",
+   "kind": "classical",
+   "settings": {
+    "type": "importance",
+    "proposal": {
+     "type": "units",
+     "term_years": 3,
+     "source": "synthetic importance proposal",
+     "licence": "synthetic",
+     "synthetic": true,
+     "names": [
+      "A",
+      "B"
+     ],
+     "weights": [
+      0.3,
+      0.3,
+      0.4
+     ],
+     "conditionals": [
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.7,
+        0.2,
+        0.1
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.92,
+        0.06,
+        0.02
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.7,
+        0.2,
+        0.1
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.92,
+        0.06,
+        0.02
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.7,
+        0.2,
+        0.1
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.92,
+        0.06,
+        0.02
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.7,
+        0.2,
+        0.1
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.92,
+        0.06,
+        0.02
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.7,
+        0.2,
+        0.1
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.92,
+        0.06,
+        0.02
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.7,
+        0.2,
+        0.1
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ],
+      [
+       [
+        0.97,
+        0.025,
+        0.005
+       ],
+       [
+        0.92,
+        0.06,
+        0.02
+       ],
+       [
+        0.45,
+        0.3,
+        0.25
+       ]
+      ]
+     ],
+     "unit_bond": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ],
+     "payouts": [
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ],
+      [
+       0,
+       2,
+       5
+      ]
+     ],
+     "caps": [
+      15,
+      15
+     ]
+    },
+    "defensive_weight": 0.1,
+    "proposal_tuning_samples": 0,
+    "confidence_level": 0.95
+   }
+  },
+  "tensor_train": {
+   "label": "Tensor train (quantum-inspired)",
+   "plain": "Learns a compact summary of the model, then uses it to draw smarter cases. It is a classical method; no quantum computer is used, and no advantage is claimed.",
+   "kind": "quantum_inspired",
+   "settings": {
+    "type": "tensor_train",
+    "max_rank": 4,
+    "relative_tolerance": 1e-12,
+    "sweeps": 1,
+    "tail_boost": 0.0,
+    "tail_level": null,
+    "defensive_weight": 0.1,
+    "confidence_level": 0.95
+   }
+  }
+ }
+}

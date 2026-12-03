@@ -30,7 +30,8 @@ def test_no_engine_module_imports_tracking() -> None:
     # The comparison harness is the one layer above tracking (project structure §3: it may
     # import everything). No other package may import tracking.
     for path in PACKAGE.rglob("*.py"):
-        if path.parent.name not in {"tracking", "harness"}:
+        # Planned edit (demo): demo.py is the application layer above tracking and the harness.
+        if path.parent.name not in {"tracking", "harness"} and path.name != "demo.py":
             assert not any(n.startswith("quantumrisk.tracking") for n in imports(path)), path.name
 
 

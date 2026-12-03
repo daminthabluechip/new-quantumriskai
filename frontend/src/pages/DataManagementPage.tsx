@@ -1,98 +1,75 @@
-import { DatabaseIcon, LockIcon } from '../components/icons'
-import { Button } from '../components/ui/Button'
+import { getDemoModel } from '../api/endpoints'
+import { DatabaseIcon } from '../components/icons'
 import { Card } from '../components/ui/Card'
 import { PageHeader } from '../components/ui/PageHeader'
-import { EmptyState } from '../components/ui/States'
-
-/** Verbatim from specification §7 "Data Inputs and Governance". */
-const DATA_GROUPS = [
-  {
-    group: 'Hazard rates',
-    fields: 'Peril, geography, occurrence rate, magnitude/severity bins, exceedance probability',
-    validation: 'Units, monotonic exceedance curves, temporal consistency',
-  },
-  {
-    group: 'Dependence',
-    fields: 'Shared-event rates, conditional trigger probabilities, copula/graph parameters',
-    validation: 'Feasibility of rates, symmetry assumptions, stress ranges',
-  },
-  {
-    group: 'Exposure',
-    fields: 'Country/zone, asset type, insured value, currency, coverage',
-    validation: 'Currency normalization, geographic resolution, missing values',
-  },
-  {
-    group: 'Contracts',
-    fields: 'Principal, triggers, payout steps, limits, caps, term, threshold',
-    validation: 'Boundary tests, caps, event accumulation',
-  },
-  {
-    group: 'Reference results',
-    fields: 'Scenario, metric, exact value, tolerance',
-    validation: 'Version-controlled canonical fixtures',
-  },
-]
+import { EmptyState, ErrorState, SkeletonRows } from '../components/ui/States'
+import { StatusBadge } from '../components/ui/StatusBadge'
+import { useApiResource } from '../hooks/useApiResource'
+import { formatPercent } from '../lib/format'
 
 export function DataManagementPage() {
+  const model = useApiResource(getDemoModel)
   return (
     <>
-      <PageHeader
-        title="Data Management"
-        description="Register and validate hazard, dependence, exposure, contract and reference datasets."
-        actions={
-          <Button variant="primary" disabled title="Data ingestion (module M1) is not implemented yet">
-            Upload dataset
-          </Button>
-        }
-      />
+      <PageHeader title="Data" description="The information the example is built from." />
 
       <div className="grid gap-6">
-        <Card title="Registered datasets">
+        <Card title="Sample data">
+          {model.status === 'loading' && <SkeletonRows rows={4} />}
+          {model.status === 'error' && <ErrorState error={model.error} onRetry={model.reload} />}
+          {model.status === 'success' && (
+            <div className="space-y-4 text-sm text-slate-700" data-testid="demo-dataset">
+              <StatusBadge tone="info">Sample data</StatusBadge>
+              <p className="max-w-3xl">{model.data.description}</p>
+              <dl className="grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-xs text-slate-500">Bonds</dt>
+                  <dd className="font-medium">{model.data.bonds.map((b) => `${b.name} (up to ${b.principal} units)`).join(', ')}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Exposures</dt>
+                  <dd className="font-medium">{model.data.exposures}, each losing {model.data.exposure_levels.join(', ')} units</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Length</dt>
+                  <dd className="font-medium">{model.data.term_years} years</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">The line (threshold)</dt>
+                  <dd className="font-medium">{model.data.threshold} units</dd>
+                </div>
+              </dl>
+              <div className="-mx-1 overflow-x-auto">
+                <table className="w-full min-w-[28rem] text-left">
+                  <caption className="sr-only">The three conditions of the example</caption>
+                  <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th scope="col" className="px-1 py-2 font-medium">Condition</th>
+                      <th scope="col" className="px-1 py-2 font-medium">How often</th>
+                      <th scope="col" className="px-1 py-2 font-medium">What it means</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {model.data.regimes.map((r) => (
+                      <tr key={r.name}>
+                        <td className="px-1 py-2 font-medium text-slate-900">{r.name}</td>
+                        <td className="px-1 py-2">{formatPercent(r.weight)}</td>
+                        <td className="px-1 py-2 text-slate-600">{r.plain}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <Card title="Your own data">
           <EmptyState
             icon={<DatabaseIcon />}
-            title="No datasets registered"
-            description="Dataset upload, schema validation and provenance tracking (module M1) are not implemented yet."
+            title="Not available yet"
+            description="Uploading your own data isn't available in this version."
           />
-        </Card>
-
-        <Card title="Required input data groups" subtitle="Specification §7, minimum fields and validation considerations">
-          <div className="-mx-5 overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-2 font-medium">Data group</th>
-                  <th className="px-5 py-2 font-medium">Minimum fields</th>
-                  <th className="px-5 py-2 font-medium">Validation considerations</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {DATA_GROUPS.map((g) => (
-                  <tr key={g.group} className="align-top">
-                    <td className="px-5 py-3 font-medium text-slate-800">{g.group}</td>
-                    <td className="px-5 py-3 text-slate-600">{g.fields}</td>
-                    <td className="px-5 py-3 text-slate-600">{g.validation}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
-        <Card title="Data governance" subtitle="Specification §7">
-          <ul className="space-y-2 text-sm text-slate-700">
-            <li className="flex gap-2">
-              <LockIcon className="mt-0.5 shrink-0 text-slate-400" width={16} height={16} />
-              Use synthetic or openly licensed inputs for initial research unless specific datasets are approved.
-            </li>
-            <li className="flex gap-2">
-              <LockIcon className="mt-0.5 shrink-0 text-slate-400" width={16} height={16} />
-              ADB rules require a Fair Data Use Agreement for sensitive challenge data.
-            </li>
-            <li className="flex gap-2">
-              <LockIcon className="mt-0.5 shrink-0 text-slate-400" width={16} height={16} />
-              Provenance, access restrictions, retention policies and controls against exposing proprietary risk or customer data.
-            </li>
-          </ul>
         </Card>
       </div>
     </>

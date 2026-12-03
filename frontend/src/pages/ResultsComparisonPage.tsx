@@ -1,70 +1,58 @@
-import { getCatalog } from '../api/endpoints'
-import { IllustrativeLineChart } from '../components/charts/IllustrativeLineChart'
-import { ChartIcon } from '../components/icons'
+import { getDemoReference, getDemoRuns } from '../api/endpoints'
+import { RunComparison } from '../components/demo/RunComparison'
+import { QUESTIONS } from '../components/example/TargetAnswerCard'
 import { Card } from '../components/ui/Card'
 import { PageHeader } from '../components/ui/PageHeader'
-import { EmptyState, ErrorState, SkeletonRows } from '../components/ui/States'
-import { StatusBadge } from '../components/ui/StatusBadge'
+import { ErrorState, SkeletonRows } from '../components/ui/States'
 import { useApiResource } from '../hooks/useApiResource'
-import { ILLUSTRATIVE_EXCEEDANCE_CURVE } from '../mocks/illustrative'
-
-const exceedancePreview = ILLUSTRATIVE_EXCEEDANCE_CURVE.map(({ t, p }) => ({ x: t, p }))
+import { formatQuantity } from '../lib/format'
 
 export function ResultsComparisonPage() {
-  const catalog = useApiResource(getCatalog)
+  const reference = useApiResource(getDemoReference)
+  const runs = useApiResource(getDemoRuns)
 
   return (
     <>
       <PageHeader
-        title="Results & Comparison"
-        description="Risk targets with uncertainty, exceedance curves, and scenario and method comparisons. Every estimate will carry its interval, model version, assumptions and data source."
+        title="Results"
+        description="The exact answers for the example, and how your runs compare."
       />
 
-      <section aria-label="Risk targets" className="mb-6">
-        {catalog.status === 'loading' && (
+      <section aria-label="Exact answers" className="mb-6">
+        <h2 className="mb-3 text-sm font-semibold text-slate-900">The exact answers</h2>
+        {reference.status === 'loading' && (
           <Card>
-            <SkeletonRows rows={5} />
+            <SkeletonRows rows={4} />
           </Card>
         )}
-        {catalog.status === 'error' && <ErrorState error={catalog.error} onRetry={catalog.reload} />}
-        {catalog.status === 'success' && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            {catalog.data.risk_targets.map((t) => (
-              <article key={t.key} className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <p className="text-xs font-semibold text-accent-700">{t.code}</p>
-                <h2 className="mt-0.5 text-sm font-semibold text-slate-900">{t.name}</h2>
-                <p className="mt-2 rounded bg-slate-50 px-2 py-1 font-mono text-xs text-slate-700">{t.definition}</p>
-                <p className="mt-2 flex-1 text-xs text-slate-500">{t.interpretation}</p>
-                <div className="mt-3 border-t border-slate-100 pt-3">
-                  <p className="text-lg font-semibold text-slate-400" aria-label={`${t.name} value not computed`}>
-                    —
+        {reference.status === 'error' && <ErrorState error={reference.error} onRetry={reference.reload} title="Could not load the exact answers" />}
+        {reference.status === 'success' && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              {reference.data.targets.map((t) => (
+                <article key={t.key} className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-label={`${t.code} exact answer`}>
+                  <p className="text-xs font-semibold text-accent-700">{t.code}</p>
+                  <h3 className="mt-0.5 text-sm font-semibold text-slate-900">{QUESTIONS[t.key] ?? t.name}</h3>
+                  <p className="mt-3 text-2xl font-semibold text-slate-900" data-testid={`reference-${t.key}`}>
+                    {t.status === 'evaluated' && t.lower !== null ? formatQuantity(t.quantity, t.lower) : '—'}
                   </p>
-                  <StatusBadge tone="neutral">Not computed</StatusBadge>
-                </div>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+            <p className="mt-3 max-w-3xl text-sm text-slate-600">
+              These answers are exact for this example only.
+            </p>
+          </>
         )}
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card title="Exceedance curve P(L > t): layout preview" subtitle="Real curves will come from the risk analytics module">
-          <IllustrativeLineChart
-            data={exceedancePreview}
-            series={[{ key: 'p', label: 'Placeholder curve' }]}
-            xLabel="Threshold t (arbitrary units)"
-            yLabel="Probability (illustrative)"
-            step
-          />
+      {runs.status === 'loading' && (
+        <Card>
+          <SkeletonRows rows={3} />
         </Card>
-        <Card title="Method comparison" subtitle="Equal-query and equal-wall-time comparisons (spec §5.4)">
-          <EmptyState
-            icon={<ChartIcon />}
-            title="No completed runs to compare"
-            description="Comparisons require completed runs on identical scenario definitions."
-          />
-        </Card>
-      </div>
+      )}
+      {runs.status === 'error' && <ErrorState error={runs.error} onRetry={runs.reload} title="Could not load your runs" />}
+      {runs.status === 'success' && <RunComparison rows={runs.data} />}
     </>
   )
 }

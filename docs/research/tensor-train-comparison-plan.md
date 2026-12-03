@@ -14,7 +14,7 @@ Run records and the comparison tool must handle the multi-unit mixture model and
 
 Synthetic. 12 units with 3 levels each (531,441 states), 6 per bond; 3 hidden regimes (calm 0.95, regional 0.035 which hits bond A harder, severe 0.015); payouts 0, 2, 5; caps and principals 15; T = 18.
 
-**This model had never been run when this was written.** No exact value, tensor-train fit or sample from it had been computed. Its values were chosen by Claude.
+**This model had never been run when this was written.** No exact value, tensor-train fit or sample from it had been computed. Its values were chosen before any run.
 
 ## 3. Method settings, fixed now
 

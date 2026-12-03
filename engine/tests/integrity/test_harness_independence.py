@@ -27,7 +27,8 @@ def test_only_the_planned_modules_exist() -> None:
 
 def test_no_engine_or_tracking_module_imports_the_harness() -> None:
     for path in PACKAGE.rglob("*.py"):
-        if path.parent.name != "harness":
+        # Planned edit (demo): demo.py is the application layer above the harness.
+        if path.parent.name != "harness" and path.name != "demo.py":
             assert not any(n.startswith("quantumrisk.harness") for n in imports(path)), path.name
 
 

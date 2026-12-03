@@ -6,6 +6,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[1] / "app"
 ENGINE_SRC = Path(__file__).resolve().parents[2] / "engine" / "src" / "quantumrisk"
 ALLOWED_ENGINE_MODULES = {"quantumrisk", "quantumrisk.core", "quantumrisk.analytics"}
+DEMO_ENGINE_MODULES = {"quantumrisk.core", "quantumrisk.demo"}
 
 
 def modules(path: Path) -> list[str]:
@@ -21,12 +22,17 @@ def modules(path: Path) -> list[str]:
 def test_only_the_engine_service_imports_the_engine() -> None:
     importers = {p.relative_to(APP).as_posix() for p in APP.rglob("*.py")
                  if any(m.split(".")[0] == "quantumrisk" for m in modules(p))}
-    assert importers == {"services/engine_service.py"}
+    assert importers == {"services/engine_service.py", "services/demo_service.py"}
 
 
 def test_the_backend_uses_only_the_engines_public_packages() -> None:
     used = {m for m in modules(APP / "services" / "engine_service.py") if m.split(".")[0] == "quantumrisk"}
     assert used <= ALLOWED_ENGINE_MODULES, used - ALLOWED_ENGINE_MODULES
+
+
+def test_the_demo_service_uses_only_the_demo_layer_and_the_error_types() -> None:
+    used = {m for m in modules(APP / "services" / "demo_service.py") if m.split(".")[0] == "quantumrisk"}
+    assert used <= DEMO_ENGINE_MODULES, used - DEMO_ENGINE_MODULES
 
 
 def test_the_engine_never_imports_the_backend_or_web_code() -> None:

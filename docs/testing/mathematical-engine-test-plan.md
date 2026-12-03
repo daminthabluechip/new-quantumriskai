@@ -20,7 +20,7 @@
    A test never compares an implementation only with itself.
 2. **Synthetic fixtures are labelled synthetic.** Their names start with `SYN-`, and their docstrings say "synthetic test model, not ADB". No ADB value is ever used or approximated.
 3. **ADB reference tests exist but are skipped** with the reason "awaiting official reference values (MI-28 to MI-31)". They are never filled with guesses.
-4. **Statistical tests have pre-set limits** with a stated false-failure probability. A failing seed is investigated, never replaced (CLAUDE.md).
+4. **Statistical tests have pre-set limits** with a stated false-failure probability. A failing seed is investigated, never replaced (PROJECT_RULES.md).
 5. **Money comparisons are exact integer comparisons.** Probability comparisons use stated absolute or relative tolerances.
 6. **Tests use only installed packages:** pytest, NumPy, SciPy. Property-based tests with Hypothesis are added only if you approve that dependency (MI-50). Until then, the same properties are checked with parametrised pytest over generated cases.
 

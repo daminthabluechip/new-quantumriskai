@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPercent, formatUnits } from '../lib/format'
+import { formatCount, formatMegabytes, formatPercent, formatQuantity, formatSeconds, formatUnits } from '../lib/format'
 
 describe('formatPercent (display only)', () => {
   it.each([
@@ -33,5 +33,19 @@ describe('formatUnits (display only)', () => {
     [12345.678, '12,350 units'],
   ])('writes %s as %s', (amount, text) => {
     expect(formatUnits(amount)).toBe(text)
+  })
+})
+
+describe('the other display helpers', () => {
+  it('writes a value as a percentage or in units by its kind', () => {
+    expect(formatQuantity('probability', 0.25)).toBe('25%')
+    expect(formatQuantity('money_counts', 0.25)).toBe('0.25 units')
+  })
+
+  it('writes counts, times and memory for people', () => {
+    expect(formatCount(65536)).toBe('65,536')
+    expect(formatSeconds(0.73)).toBe('0.73 s')
+    expect(formatSeconds(125.4)).toBe('125 s')
+    expect(formatMegabytes(120 * 1_048_576)).toBe('120 MB')
   })
 })

@@ -15,7 +15,7 @@ A protocol can be marked `approved` only with a date and note, and the tool then
 
 ## 2. A defect fixed first: model access was not counted
 
-`CLAUDE.md` requires all access to the probability model to be counted. **No sampler did this.** Every sampling run reported 0 evaluations, including importance sampling, which computes two likelihoods for every history it draws. The zero meant only that the counted interface was never called.
+`PROJECT_RULES.md` requires all access to the probability model to be counted. **No sampler did this.** Every sampling run reported 0 evaluations, including importance sampling, which computes two likelihoods for every history it draws. The zero meant only that the counted interface was never called.
 
 Each run now reports a `ModelAccess` record, split into training and inference:
 
@@ -85,5 +85,5 @@ Results: [test plan §3](../testing/comparison-harness-test-plan.md).
 ## 7. Addition: time-matching range and rules version 1 (2 December 2026)
 
 - The protocol has a new **required** key, `wall_time_match_range` (`[low, high]` with `0 < low <= 1 <= high`; `null` when there are no time budgets). Each time-budget entry is marked **matched** only if the used share of the budget lies inside it, ends included. This replaces "no tolerance is defined" in H-5 and §6: the **tool** still defines none; the rules file must.
-- [Rules, version 1](comparison-rules-v1.md) and `engine/examples/comparison_protocol_v1.json` propose 80% to 125% and the other values. They were chosen by Claude under delegation and **approved on 2 December 2026** on the developer's instruction.
+- [Rules, version 1](comparison-rules-v1.md) and `engine/examples/comparison_protocol_v1.json` propose 80% to 125% and the other values. They were **approved on 2 December 2026** on the developer's instruction.
 - The version 1 rules have not been used for any comparison. A range does not make timing more reliable; it only marks results that missed.

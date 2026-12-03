@@ -50,7 +50,7 @@ All event amounts, shared and own, are independent of each other and of the coun
 | E7-7 | A severity bin must pay **one** amount throughout, and nothing below the curve's first threshold may pay | Otherwise the bins cannot say what is paid |
 | E7-8 | Bond caps may be below the principal. Exhaustion (R5) is then 0 | A cover can have a sub-limit below the principal |
 | E7-9 | Size limits: 250,000 grid cells and 2 × 10⁹ cell updates per step | Bounds memory and run time |
-| E7-10 | The shared `Estimator` interface is **not** defined yet. The exact engine takes no budget or seed. The interface belongs with the first sampler (E8) | `CLAUDE.md` requires it for estimators; this engine is the reference |
+| E7-10 | The shared `Estimator` interface is **not** defined yet. The exact engine takes no budget or seed. The interface belongs with the first sampler (E8) | `PROJECT_RULES.md` requires it for estimators; this engine is the reference |
 
 ## 5. Two consequences to decide before E8
 

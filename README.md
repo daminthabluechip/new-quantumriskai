@@ -9,7 +9,7 @@ This repository contains the **application foundation and ten engine steps: core
 | Part | Status |
 |---|---|
 | FastAPI backend: health, version, catalog endpoints, error handling, CORS, configuration | Working |
-| React frontend: 8 pages, navigation, live backend connection status. The **Worked Example** page shows real engine answers for a made-up case; the other pages still show labelled demonstration values | Working |
+| **Working demonstration** on made-up data: run a method on the real engine, see the recorded runs, compare them with the exact answers, and print a report. Pages: Home, How it works, Data, Scenarios, Run a test, Results, Past runs, Reports | Working |
 | Engine core (`engine/`): exact money, probability types, seeded random streams, evaluation counters, configuration hashing | Working (step E1); not yet connected to the backend |
 | Engine risk targets: the five metrics calculated from a supplied joint loss distribution or per outcome | Working (step E2); not yet connected to the backend |
 | Engine uncertainty: confidence intervals, repeated-run variability, errors against an exact reference | Implemented (step E3); not connected to the backend |
@@ -17,19 +17,19 @@ This repository contains the **application foundation and ten engine steps: core
 | Engine hazard tools: standard compound Poisson methods (**candidates, not the confirmed ADB model**) | Implemented (step E5); not connected to the backend |
 | Engine dependence tools: common-shock event counts (**candidates, not the confirmed ADB model**) | Implemented (step E6); not connected to the backend |
 | Engine exact calculation: the five risk targets from a **candidate, synthetic** event model (**not an ADB reproduction**) | Implemented (step E7); not connected to the backend |
-| Engine simulation: plain Monte Carlo for **synthetic** models (**not an ADB reproduction**) | Implemented (step E8); not connected to the backend |
-| Engine quasi-random simulation: scrambled Sobol for **synthetic** models (**not an ADB reproduction**) | Implemented (step E9); not connected to the backend |
-| Engine variance reduction: stratified and importance sampling for **synthetic** models (**not an ADB reproduction**) | Implemented (step E10); not connected to the backend |
+| Engine simulation: plain Monte Carlo for **synthetic** models (**not an ADB reproduction**) | Implemented (step E8); used by the demonstration |
+| Engine quasi-random simulation: scrambled Sobol for **synthetic** models (**not an ADB reproduction**) | Implemented (step E9); used by the demonstration |
+| Engine variance reduction: stratified and importance sampling for **synthetic** models (**not an ADB reproduction**) | Implemented (step E10); used by the demonstration |
 | Run records: a manifest and exact replay for synthetic engine runs | Implemented |
 | Comparison tool: methods compared under rules read from a file (rules version 1 approved 2 December 2026; draft reports are exploratory) | Implemented, awaiting review |
-| Quantum-inspired (**classical**) tensor-train method for synthetic models; **comparison with classical methods prepared but not yet run, no advantage claimed** | Implemented, awaiting review |
-| Backend connection: `POST /api/v1/engine/evaluate` evaluates the five risk targets on a **synthetic** distribution you supply. The Worked Example page uses it | Implemented, awaiting review |
-| Worked Example page: a small **made-up** case solved live by the engine through the backend, with plain-language answers, editable inputs and trust labels | Implemented, awaiting review |
-| **Rest of the engine** (ADB model) | **Not implemented** |
+| Quantum-inspired (**classical**) tensor-train method for synthetic models; one pre-registered comparison found **no credible value**; no advantage claimed; used by the demonstration | Implemented, awaiting review |
+| Backend connection: `POST /api/v1/engine/evaluate` evaluates the five risk targets on a **synthetic** distribution you supply. The How it works page uses it | Implemented, awaiting review |
+| How it works page: a small **made-up** case solved live by the engine through the backend, with plain-language answers and editable inputs | Implemented, awaiting review |
+| **Not in the demo:** the ADB model and data, reviewer approval, accounts, a database, server-side PDF | **Not implemented** |
 | **PostgreSQL** | **Not configured** |
 | **ADB benchmark reproduction** | **Blocked pending official materials**. See [docs/research/adb-benchmark-gaps.md](docs/research/adb-benchmark-gaps.md) |
 
-The only page that shows risk results is **Worked Example** (`/example`). Its numbers come from the backend (`GET /api/v1/engine/example`, then `POST /api/v1/engine/evaluate` on every change); the browser calculates nothing. The case is invented, not the ADB model.
+**The demonstration** (start at the Dashboard, five steps) runs the real engine on an invented model: **How it works** (`/example`), **Run a test** (`/simulation`: choose a method, press Run), **Past runs**, **Results** and **Reports** (print or CSV). Every number comes from the backend; the browser calculates nothing. Recorded runs go to `var/demo-runs/` (git-ignored). The model is invented, **not** the ADB model, and nothing here is evidence about ADB or about quantum advantage.
 
 Charts and tables marked **DEMO DATA** contain demonstration data only: illustrative placeholder values in arbitrary units. They are not ADB benchmark results and are not produced by any algorithm.
 
@@ -45,7 +45,7 @@ Local development only. Nothing is deployed.
 | `docs/` | Requirements, architecture, mathematics, gap register, roadmap, testing, review |
 | `scripts/` | PowerShell helpers: setup, start, test, API verification |
 | `.env.example` | Template for the single local configuration file |
-| `CLAUDE.md` | Project rules and conventions |
+| `PROJECT_RULES.md` | Project rules and conventions |
 
 ## Prerequisites (Windows 10/11)
 
@@ -121,18 +121,18 @@ cd frontend
 npm run dev
 ```
 
-Open <http://localhost:5173>. The top bar and the Dashboard's **Backend connection** card show the live result of the health endpoint. The status is re-checked every 30 seconds, or immediately with **Check now**.
+Open <http://localhost:5173>. The top bar shows **Connected**, **Limited** or **Not connected**, from the backend's health check. It is re-checked every 30 seconds. For an overview of the whole project, read [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md).
 
 Stop either server with `Ctrl+C` in its terminal.
 
-### Using the Worked Example page
+### Using the How it works page
 
-Open **Worked Example** in the sidebar (the backend must be running). The page has four parts:
+Open **How it works** in the sidebar (the backend must be running). The page has four parts:
 
 1. **The situation:** two bonds and a table of every outcome with its chance.
 2. **Change something:** set the line (threshold T) and press *Recalculate*, or press *Hide the rarest outcome* to treat its chance as unknown. Each change is sent to the engine again.
 3. **The five answers:** each shows a *Final answer*, *Only a range* (when some chances are unknown) or *Not calculated* (when no threshold is set).
-4. **How far can you trust this:** assumptions, engine version, source and the fingerprints that identify the inputs and the answer.
+4. **About these numbers:** a short note on how far to trust them, with the technical details (version, source and fingerprints) folded away.
 
 If the page says it could not load, check that the backend is running on the address in `VITE_API_BASE_URL`. An old backend process still holding port 8000 will serve out-of-date code; stop it before starting a new one.
 
@@ -196,7 +196,7 @@ Every response carries an `X-Request-ID` header matching `request_id`. Unexpecte
 
 | Symptom | Cause and fix |
 |---|---|
-| Dashboard shows **API unreachable** | The backend is not running, or is on a different port. Start it (step 2), then press **Check now** |
+| The top bar shows **Not connected** | The backend is not running, or is on a different port. Start it (step 2), then reload the page |
 | `Port 5173 is in use` | Another Vite server is running. Close it, or find it with `Get-NetTCPConnection -LocalPort 5173` |
 | Backend exits with a validation error at startup | An invalid value in `.env`, e.g. `QRAI_ENVIRONMENT=production`. Fix the value (see Configuration) |
 | Browser console shows a CORS error | The page's origin is not in `QRAI_CORS_ORIGINS`. Add it and restart the backend |

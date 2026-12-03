@@ -4,7 +4,7 @@
 |---|---|
 | Status | Written 1 December 2026. Planned and built in one request. **The developer approved it, including the choices in §5, on 1 December 2026** |
 | Roadmap | Increment 0a.5 (minimal tracking), plus the replay command of 1.6 |
-| Requirements | `CLAUDE.md` (every run writes an immutable manifest); [system architecture](../architecture/system-architecture.md) §4.5; [testing strategy](../testing/testing-strategy.md) AC-4, AC-5 |
+| Requirements | `PROJECT_RULES.md` (every run writes an immutable manifest); [system architecture](../architecture/system-architecture.md) §4.5; [testing strategy](../testing/testing-strategy.md) AC-4, AC-5 |
 | Test plan | [../testing/run-records-test-plan.md](../testing/run-records-test-plan.md) |
 
 ## 1. Scope
@@ -86,6 +86,6 @@ A run is described by a **JSON run specification**. Recording it runs the calcul
 - No existing test was edited.
 - **End-to-end check:** the example run was recorded and replayed with the script (identical, exit 0). After a later edit to the package description, replaying the same record reported `code.source_fingerprint` as different and the results as identical.
 - That recorded run took 2.6 s with a peak working set of 96 MB, 32 MB of it before the calculation started.
-- `CLAUDE.md` still lists `scripts\reproduce.ps1` under planned commands; it was not edited.
+- `PROJECT_RULES.md` still lists `scripts\reproduce.ps1` under planned commands; it was not edited.
 
 Results: [test plan §3](../testing/run-records-test-plan.md).

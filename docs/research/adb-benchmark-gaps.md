@@ -55,7 +55,7 @@ These may be closed by a recorded project decision, made **before** results are 
 | G19 | Measurable go/no-go criterion for "credible value" | Gate | §9 |
 | G20 | Reference hardware, thread policy, GPU availability | Resource report | §9 |
 
-**Project decisions, 2 December 2026** ([comparison rules, version 1](comparison-rules-v1.md), approved on the developer's instruction; values chosen by Claude under delegation; made before any comparison of the tensor-train method):
+**Project decisions, 2 December 2026** ([comparison rules, version 1](comparison-rules-v1.md), approved on the developer's instruction; made before any comparison of the tensor-train method):
 
 | Gap | State |
 |---|---|

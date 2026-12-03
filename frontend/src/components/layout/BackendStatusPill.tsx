@@ -2,10 +2,10 @@ import { useBackendStatus, type ConnectionState } from '../../context/BackendSta
 import { StatusBadge, type Tone } from '../ui/StatusBadge'
 
 export const CONNECTION_DISPLAY: Record<ConnectionState, { tone: Tone; label: string }> = {
-  checking: { tone: 'neutral', label: 'Checking API…' },
-  connected: { tone: 'good', label: 'API connected' },
-  degraded: { tone: 'warning', label: 'API degraded' },
-  unreachable: { tone: 'critical', label: 'API unreachable' },
+  checking: { tone: 'neutral', label: 'Connecting…' },
+  connected: { tone: 'good', label: 'Connected' },
+  degraded: { tone: 'warning', label: 'Limited' },
+  unreachable: { tone: 'critical', label: 'Not connected' },
 }
 
 export function BackendStatusPill() {

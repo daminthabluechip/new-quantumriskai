@@ -27,7 +27,7 @@ Plain Monte Carlo for R1 to R5 on **candidate, synthetic** models. Not built: So
 
 | Module | Content |
 |---|---|
-| `core/interfaces.py` | The shared `Estimator` interface required by `CLAUDE.md` (deferred by E1 and E7) |
+| `core/interfaces.py` | The shared `Estimator` interface required by `PROJECT_RULES.md` (deferred by E1 and E7) |
 | `engines/classical/samplers.py` | The three loss samplers |
 | `engines/classical/monte_carlo.py` | `MonteCarloEstimator`, its results, and the link to E3's replicate intervals |
 
@@ -54,7 +54,7 @@ Plain Monte Carlo for R1 to R5 on **candidate, synthetic** models. Not built: So
 | **What counts as a query** (MI-42) | Records `samples_drawn`, and `probability_model_evaluations = 0` because sampling never evaluates `p(x)`. **Neither is declared to be the query count.** The engine test plan's "query count equals the samples drawn" is **not** adopted. Equal-effort comparisons cannot be made until this is decided |
 | **Accuracy against bounded references** | E3 is unchanged. E8 reports no accuracy figures |
 | **Statistical test limits** (MI-48) | The tests use the **proposed** limits in the engine test plan §2. They are **not approved**; passing them is a development check, not an acceptance result |
-| **Run manifests** | `CLAUDE.md` requires every run to write an immutable manifest. Tracking is not built. An E8 result records seed, hashes, sample count, versions and time, but **no git commit, lock hash, hardware or memory**. It is not a manifested run and must not be reported as one |
+| **Run manifests** | `PROJECT_RULES.md` requires every run to write an immutable manifest. Tracking is not built. An E8 result records seed, hashes, sample count, versions and time, but **no git commit, lock hash, hardware or memory**. It is not a manifested run and must not be reported as one |
 
 ## 6. Implementation record (1 December 2026)
 

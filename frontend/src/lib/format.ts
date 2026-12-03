@@ -41,3 +41,20 @@ export function formatUnits(amount: number): string {
   const text = amount.toLocaleString('en-US', { maximumSignificantDigits: 4, maximumFractionDigits: 12 })
   return `${text} ${amount === 1 ? 'unit' : 'units'}`
 }
+
+/** A value from the engine written for people: a probability as a percentage, an amount in units. */
+export function formatQuantity(quantity: 'probability' | 'money_counts', value: number): string {
+  return quantity === 'probability' ? formatPercent(value) : formatUnits(value)
+}
+
+export function formatCount(value: number): string {
+  return value.toLocaleString('en-US')
+}
+
+export function formatSeconds(seconds: number): string {
+  return seconds < 10 ? `${seconds.toLocaleString('en-US', { maximumSignificantDigits: 2 })} s` : `${Math.round(seconds)} s`
+}
+
+export function formatMegabytes(bytes: number): string {
+  return `${(bytes / 1_048_576).toLocaleString('en-US', { maximumFractionDigits: 0 })} MB`
+}

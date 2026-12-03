@@ -19,22 +19,20 @@ describe('worked example page: what the page says', () => {
   it('explains the situation in words, from the request the API returned', async () => {
     mockApi()
     renderApp('/example')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Worked Example' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'How it works' })).toBeInTheDocument()
     const situation = await screen.findByText(/Two bonds, A and B/)
     expect(situation).toHaveTextContent('Bond A can lose up to 10 units and bond B up to 10 units over 1 year')
-    expect(situation).toHaveTextContent('One unit is 1 XTS, a code that is reserved for testing and is not real money')
+    expect(situation).toHaveTextContent('The table shows what could happen and how likely each outcome is')
   })
 
-  it('says plainly that the numbers are made up but the calculation is real', async () => {
+  it('has no long notice; the top bar says it is sample data', async () => {
     mockApi()
     renderApp('/example')
-    const note = await screen.findByRole('note', { name: 'Worked example notice' })
-    expect(note).toHaveTextContent('MADE-UP NUMBERS')
-    expect(note).toHaveTextContent('calculated by the real risk engine, not typed in')
-    expect(note).toHaveTextContent('not the ADB model')
-    expect(screen.queryByRole('note', { name: 'Demonstration data notice' })).not.toBeInTheDocument()
+    await screen.findByText(/Two bonds, A and B/)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(within(document.querySelector('header.sticky') as HTMLElement).getByText('Sample data')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/MADE-UP|risk engine|not typed in/)
   })
-
   it('lists every outcome with its chance as a percentage', async () => {
     mockApi()
     renderApp('/example')
@@ -48,14 +46,15 @@ describe('worked example page: what the page says', () => {
     ])
   })
 
-  it('has a glossary and the trust labels', async () => {
+  it('has a glossary and a short note on how far to trust the numbers', async () => {
     mockApi()
     renderApp('/example')
-    expect(await screen.findByText('Words used on this page')).toBeInTheDocument()
-    expect(screen.getByText('The line (threshold, T)')).toBeInTheDocument()
-    const trust = screen.getByText('4. How far can you trust this?').closest('section')!
+    expect(await screen.findByText('Words used here')).toBeInTheDocument()
+    expect(screen.getByText('The line (threshold)')).toBeInTheDocument()
+    const trust = screen.getByText('4. About these numbers').closest('section')!
+    expect(trust).toHaveTextContent('This is an invented example, not real data.')
     expect(trust).toHaveTextContent('Decision support only. Not a guaranteed payout.')
-    expect(trust).toHaveTextContent('Engine version')
+    expect(trust).toHaveTextContent('Software version')
     expect(trust).toHaveTextContent('synthetic worked example')
     expect(trust).toHaveTextContent('a'.repeat(64))
   })
@@ -95,12 +94,13 @@ describe('worked example page: the answers are the API values, only formatted', 
     expect(screen.getByRole('article', { name: 'R3: Portfolio exceedance probability' })).toBeInTheDocument()
   })
 
-  it('keeps the formula one click away', async () => {
+  it('does not show formulas or specification wording', async () => {
     mockApi()
     renderApp('/example')
     await screen.findByTestId('answer-expected_loss')
-    expect(screen.getAllByText('What is this called?')).toHaveLength(5)
-    expect(screen.getByText('P(L > T)')).toBeInTheDocument()
+    expect(screen.queryByText('What is this called?')).not.toBeInTheDocument()
+    expect(screen.queryByText('P(L > T)')).not.toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/specification/i)
   })
 })
 
@@ -123,7 +123,7 @@ describe('worked example page: changing the inputs asks the engine again', () =>
     })
     renderApp('/example')
     await screen.findByTestId('answer-expected_loss')
-    const input = screen.getByLabelText(/The line \(threshold T\)/)
+    const input = screen.getByLabelText(/The line \(threshold\)/)
     await userEvent.clear(input)
     await userEvent.type(input, '5')
     await userEvent.click(screen.getByRole('button', { name: 'Recalculate' }))
@@ -138,7 +138,7 @@ describe('worked example page: changing the inputs asks the engine again', () =>
     mockApi()
     renderApp('/example')
     await screen.findByTestId('answer-expected_loss')
-    const input = screen.getByLabelText(/The line \(threshold T\)/)
+    const input = screen.getByLabelText(/The line \(threshold\)/)
     const button = screen.getByRole('button', { name: 'Recalculate' })
     for (const bad of ['', '-1', '2.5', 'abc']) {
       fireEvent.change(input, { target: { value: bad } })
@@ -243,19 +243,19 @@ describe('worked example page: more things a reader needs to see', () => {
     const newest = { ...engineResponse([targetResult('expected_loss', { value: 9, unit: '1 XTS', lower: 9, upper: 9 })]), model_version: '9.9.9' }
     mockApi({ '/api/v1/engine/evaluate': () => jsonResponse(newest) })
     renderApp('/example')
-    const trust = () => screen.getByText('4. How far can you trust this?').closest('section')!
-    await screen.findByText('4. How far can you trust this?')
-    expect(trust()).toHaveTextContent('Engine version0.1.0')
+    const trust = () => screen.getByText('4. About these numbers').closest('section')!
+    await screen.findByText('4. About these numbers')
+    expect(trust()).toHaveTextContent('Software version0.1.0')
     await userEvent.click(screen.getByRole('button', { name: 'Remove the line' }))
-    await waitFor(() => expect(trust()).toHaveTextContent('Engine version9.9.9'))
-    expect(trust()).toHaveTextContent('not a forecast and not the ADB benchmark')
+    await waitFor(() => expect(trust()).toHaveTextContent('Software version9.9.9'))
+    expect(trust()).toHaveTextContent('It is not a forecast')
   })
 
   it('says "unit" for one and "units" for more than one', async () => {
     mockApi({ '/api/v1/engine/evaluate': () => jsonResponse(engineResponse([targetResult('exceedance', { value: 0.3 })], 1)) })
     renderApp('/example')
     await screen.findByTestId('answer-expected_loss')
-    const input = screen.getByLabelText(/The line \(threshold T\)/)
+    const input = screen.getByLabelText(/The line \(threshold\)/)
     await userEvent.clear(input)
     await userEvent.type(input, '1')
     await userEvent.click(screen.getByRole('button', { name: 'Recalculate' }))
@@ -272,7 +272,7 @@ describe('worked example page: second checks, each on its own', () => {
     const fetchMock = mockApi()
     renderApp('/example')
     await screen.findByTestId('answer-expected_loss')
-    const input = screen.getByLabelText(/The line \(threshold T\)/)
+    const input = screen.getByLabelText(/The line \(threshold\)/)
     await userEvent.clear(input)
     await userEvent.type(input, '0')
     await userEvent.click(screen.getByRole('button', { name: 'Recalculate' }))
@@ -321,7 +321,7 @@ describe('worked example page: second checks, each on its own', () => {
     await screen.findByTestId('answer-expected_loss')
     await userEvent.click(screen.getByRole('button', { name: 'Hide the rarest outcome' }))
     await userEvent.click(screen.getByRole('button', { name: 'Back to the original' }))
-    expect(screen.queryByText('Asking the risk engine…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Calculating…')).not.toBeInTheDocument()
     expect(answer('joint_attachment')).toHaveTextContent('50%')
   })
 
@@ -365,8 +365,8 @@ describe('worked example page: second checks, each on its own', () => {
     renderApp('/example')
     await screen.findByTestId('answer-expected_loss')
     await userEvent.click(screen.getByRole('button', { name: 'Remove the line' }))
-    await waitFor(() => expect(screen.getByText('4. How far can you trust this?')).toBeInTheDocument())
-    expect(screen.getByText('Decision support only. Not a guaranteed payout.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('4. About these numbers')).toBeInTheDocument())
+    expect(screen.getByText(/Decision support only. Not a guaranteed payout./)).toBeInTheDocument()
   })
 
   it('warns that answers may only be ranges when chances are unknown', async () => {
@@ -389,7 +389,7 @@ describe('worked example page: when something goes wrong', () => {
     })
     renderApp('/example')
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('Could not load the worked example')
+    expect(alert).toHaveTextContent('Could not load the example')
     expect(alert).toHaveTextContent('Is the backend running?')
     fail = false
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -405,7 +405,7 @@ describe('worked example page: when something goes wrong', () => {
     await screen.findByTestId('answer-expected_loss')
     await userEvent.click(screen.getByRole('button', { name: 'Remove the line' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('The risk engine could not answer')
+    expect(alert).toHaveTextContent('Could not calculate')
     expect(alert).toHaveTextContent('threshold: must not be negative')
     expect(alert).toHaveTextContent('Request ID r7')
     expect(screen.queryByTestId('answer-expected_loss')).not.toBeInTheDocument()
@@ -416,8 +416,8 @@ describe('worked example page: when something goes wrong', () => {
   it('is reachable from the sidebar', async () => {
     mockApi()
     renderApp('/')
-    const link = within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Worked Example' })
+    const link = within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'How it works' })
     await userEvent.click(link)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Worked Example' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'How it works' })).toBeInTheDocument()
   })
 })

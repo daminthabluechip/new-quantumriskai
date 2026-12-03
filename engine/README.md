@@ -401,7 +401,7 @@ Specification format and manifest fields: [run records plan](../docs/research/ru
 
 ## Comparing methods
 
-> [Rules, version 1](../docs/research/comparison-rules-v1.md) (`comparison_protocol_v1.json`) were **approved on 2 December 2026**; Claude chose the values under the developer's delegation, and they are not ADB rules. The other file is a **draft**: its reports are marked **exploratory** and support no claim.
+> [Rules, version 1](../docs/research/comparison-rules-v1.md) (`comparison_protocol_v1.json`) were **approved on 2 December 2026**; they are project decisions, not ADB rules. The other file is a **draft**: its reports are marked **exploratory** and support no claim.
 > **Equal-time results are unreliable here:** in repeated runs on the development computer, a method used between **37% and 167%** of the same time budget.
 
 From `engine\src`:

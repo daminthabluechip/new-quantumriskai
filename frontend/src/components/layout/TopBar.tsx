@@ -9,7 +9,7 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const current = NAV_ITEMS.find((item) => (item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)))
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
       <button
         type="button"
         onClick={onOpenMenu}
@@ -25,7 +25,7 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
       </nav>
       <div className="flex items-center gap-2">
         <span className="hidden sm:inline">
-          <StatusBadge tone="info">Local development build</StatusBadge>
+          <StatusBadge tone="info">Sample data</StatusBadge>
         </span>
         <BackendStatusPill />
       </div>

@@ -11,23 +11,23 @@ describe('application shell', () => {
     const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual([
-      'Dashboard',
-      'Worked Example',
-      'Data Management',
-      'Scenario Configuration',
-      'Simulation Center',
-      'Results & Comparison',
-      'Experiment History',
+      'Home',
+      'How it works',
+      'Data',
+      'Scenarios',
+      'Run a test',
+      'Results',
+      'Past runs',
       'Reports',
     ])
-    await screen.findAllByText('API connected')
+    await screen.findAllByText('Connected')
   })
 
   it.each(NAV_ITEMS.map((item) => [item.path, item.label]))('renders the page at %s', async (path, label) => {
     mockApi()
     renderApp(path)
     expect(await screen.findByRole('heading', { level: 1, name: label })).toBeInTheDocument()
-    await screen.findAllByText('API connected')
+    await screen.findAllByText('Connected')
   })
 
   it('shows a not-found page for unknown routes', async () => {

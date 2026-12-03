@@ -4,7 +4,7 @@
 |---|---|
 | Status | Written 2 December 2026 on the developer's instruction ("Fix the E2 weakness and connect the engine to the backend"). **The choices below were not separately approved** |
 | Fixes | R1, open since E3 ([E3 plan §0.2](e3-uncertainty-implementation-plan.md)) |
-| Rules | `CLAUDE.md`; [project structure §3](../architecture/project-structure.md): the backend uses the engine's public API only; the engine never imports the backend; the frontend only displays |
+| Rules | `PROJECT_RULES.md`; [project structure §3](../architecture/project-structure.md): the backend uses the engine's public API only; the engine never imports the backend; the frontend only displays |
 
 ## 1. R1: what is wrong and what is changed
 

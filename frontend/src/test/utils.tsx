@@ -4,6 +4,10 @@ import { vi } from 'vitest'
 import { routes } from '../app/routes'
 import type {
   CatalogResponse,
+  DemoModel,
+  DemoReference,
+  DemoRun,
+  DemoRunRow,
   EngineExample,
   EngineRequest,
   EngineResponse,
@@ -129,7 +133,120 @@ export const EXAMPLE_OK: EngineExample = {
   response: EXAMPLE_RESPONSE,
 }
 
-type Route = Record<string, () => Response | Promise<Response>>
+/** The made-up demonstration model, as the API describes it. */
+export const DEMO_MODEL: DemoModel = {
+  title: 'Demonstration model (synthetic)',
+  description: 'A made-up case of twelve exposures. It is invented for this demonstration and is not the ADB model.',
+  synthetic: true,
+  unit: '1 XTS',
+  bonds: [
+    { name: 'A', principal: 15 },
+    { name: 'B', principal: 15 },
+  ],
+  threshold: 18,
+  term_years: 3,
+  exposures: 12,
+  exposure_levels: [0, 2, 5],
+  loss_caps: [15, 15],
+  regimes: [
+    { name: 'Calm', weight: 0.95, plain: 'Most of the time nothing much happens.' },
+    { name: 'Regional shock', weight: 0.035, plain: "Bond A's exposures are hit harder." },
+    { name: 'Severe shock', weight: 0.015, plain: 'Every exposure is hit hard.' },
+  ],
+  methods: [
+    { key: 'monte_carlo', label: 'Plain Monte Carlo', plain: 'Draw many random cases and average them.', kind: 'classical' },
+    { key: 'scrambled_sobol', label: 'Scrambled Sobol', plain: 'Draw evenly spread cases.', kind: 'classical' },
+    { key: 'stratified', label: 'Stratified sampling', plain: 'Sample each hidden condition separately.', kind: 'classical' },
+    { key: 'importance', label: 'Importance sampling', plain: 'Draw the rare cases more often, then correct.', kind: 'classical' },
+    { key: 'tensor_train', label: 'Tensor train (quantum-inspired)', plain: 'A classical method; no quantum computer is used.', kind: 'quantum_inspired' },
+  ],
+  budgets: [4096, 16384, 65536],
+  replicates_min: 2,
+  replicates_max: 20,
+  replicates_default: 10,
+  default_seed: 2026,
+  not_included: ['The ADB benchmark or any real data', 'Reviewer approval, user accounts and a database'],
+}
+
+/** Odd values on purpose: they are not what the model would give, so a page that recalculated would show different numbers. */
+export const DEMO_REFERENCE: DemoReference = {
+  run_id: '20261202T100000Z-aaaaaaaaaaaa',
+  manifest_sha256: 'e'.repeat(64),
+  truncation_bound: 0,
+  synthetic: true,
+  use: 'Decision support only. Not a guaranteed payout.',
+  targets: [
+    { key: 'expected_loss', code: 'R1', name: 'Expected principal loss', definition: 'E[L]', quantity: 'money_counts', status: 'evaluated', lower: 1.5, upper: 1.5 },
+    { key: 'joint_attachment', code: 'R2', name: 'Joint attachment probability', definition: 'P(L1 > 0 and L2 > 0)', quantity: 'probability', status: 'evaluated', lower: 0.25, upper: 0.25 },
+    { key: 'exceedance', code: 'R3', name: 'Portfolio exceedance probability', definition: 'P(L > T)', quantity: 'probability', status: 'evaluated', lower: 0.0125, upper: 0.0125 },
+    { key: 'stop_loss', code: 'R4', name: 'Expected stop-loss', definition: 'E[max(L − T, 0)]', quantity: 'money_counts', status: 'evaluated', lower: 0.5, upper: 0.5 },
+    { key: 'both_exhausted', code: 'R5', name: 'Both bonds exhausted', definition: 'P(L1 = P1 and L2 = P2)', quantity: 'probability', status: 'evaluated', lower: 0.001, upper: 0.001 },
+  ],
+}
+
+const SHAPES: Record<string, { code: string; name: string; definition: string; quantity: 'probability' | 'money_counts' }> = {
+  expected_loss: { code: 'R1', name: 'Expected principal loss', definition: 'E[L]', quantity: 'money_counts' },
+  joint_attachment: { code: 'R2', name: 'Joint attachment probability', definition: 'P(L1 > 0 and L2 > 0)', quantity: 'probability' },
+  exceedance: { code: 'R3', name: 'Portfolio exceedance probability', definition: 'P(L > T)', quantity: 'probability' },
+  stop_loss: { code: 'R4', name: 'Expected stop-loss', definition: 'E[max(L − T, 0)]', quantity: 'money_counts' },
+  both_exhausted: { code: 'R5', name: 'Both bonds exhausted', definition: 'P(L1 = P1 and L2 = P2)', quantity: 'probability' },
+}
+const MADE_UP = {
+  expected_loss: { estimate: 1.75, lower: 1.25, upper: 2.25, bias: 0.25, rmse: 0.5, verdict: 'contains_all_of_reference_range' },
+  joint_attachment: { estimate: 0.3, lower: 0.2, upper: 0.4, bias: 0.05, rmse: 0.1, verdict: 'contains_all_of_reference_range' },
+  exceedance: { estimate: 0.02, lower: 0.015, upper: 0.03, bias: 0.0075, rmse: 0.005, verdict: 'outside_reference_range' },
+  stop_loss: { estimate: 0.75, lower: 0.25, upper: 1.25, bias: 0.25, rmse: 0.4, verdict: 'overlaps_part_of_reference_range' },
+  both_exhausted: { estimate: 0.002, lower: 0, upper: 0.004, bias: 0.001, rmse: 0.0015, verdict: 'no_interval' },
+} as const
+
+export function demoRun(overrides: Partial<DemoRun> = {}): DemoRun {
+  return {
+    run_id: '20261202T101500Z-bbbbbbbbbbbb',
+    reference_run_id: DEMO_REFERENCE.run_id,
+    created_utc: '2026-12-02T10:15:00+00:00',
+    title: 'demo: Plain Monte Carlo',
+    method_key: 'monte_carlo',
+    method_label: 'Plain Monte Carlo',
+    samples_per_replicate: 4096,
+    replicates: 10,
+    seed: 2026,
+    threshold: 18,
+    unit: '1 XTS',
+    targets: Object.entries(MADE_UP).map(([key, v]) => {
+      const reference = DEMO_REFERENCE.targets.find((t) => t.key === key)!
+      return {
+        key, ...SHAPES[key]!, estimate: v.estimate,
+        interval: v.verdict === 'no_interval' ? null : { lower: v.lower, upper: v.upper, confidence_level: 0.95, method: 'student_t_replicate' },
+        replicate_estimates: [v.estimate, v.estimate], reference_status: 'evaluated',
+        reference_lower: reference.lower, reference_upper: reference.upper, bias: v.bias, rmse: v.rmse,
+        interval_vs_reference: v.verdict,
+      }
+    }),
+    cost: { wall_seconds: 2.5, peak_memory_bytes: 120 * 1_048_576, simulations_drawn: 40960, probability_queries: 5000, training_queries: 1234 },
+    verified: true,
+    manifest_sha256: 'c'.repeat(64),
+    reference_manifest_sha256: DEMO_REFERENCE.manifest_sha256,
+    commit: 'f'.repeat(40),
+    uncommitted_changes: false,
+    synthetic: true,
+    model_status: 'candidate',
+    assumptions: ['Synthetic multi-unit model; not the ADB model.'],
+    data_sources: ['synthetic 12-unit three-regime mixture'],
+    engine_version: '0.1.0',
+    use: 'Decision support only. Not a guaranteed payout.',
+    ...overrides,
+  }
+}
+
+export function demoRow(overrides: Partial<DemoRunRow> = {}): DemoRunRow {
+  return {
+    run_id: '20261202T101500Z-bbbbbbbbbbbb', verified: true, created_utc: '2026-12-02T10:15:00+00:00',
+    method_key: 'monte_carlo', method_label: 'Plain Monte Carlo', samples_per_replicate: 4096, replicates: 10,
+    seed: 2026, wall_seconds: 2.5, synthetic: true, manifest_sha256: 'c'.repeat(64), ...overrides,
+  }
+}
+
+type Route = Record<string, (init?: RequestInit) => Response | Promise<Response>>
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -146,13 +263,16 @@ export function mockApi(overrides: Route = {}) {
     '/api/v1/catalog': () => jsonResponse(CATALOG_OK),
     '/api/v1/engine/example': () => jsonResponse(EXAMPLE_OK),
     '/api/v1/engine/evaluate': () => jsonResponse(EXAMPLE_RESPONSE),
+    '/api/v1/demo/model': () => jsonResponse(DEMO_MODEL),
+    '/api/v1/demo/reference': () => jsonResponse(DEMO_REFERENCE),
+    '/api/v1/demo/runs': (init) => (init?.method === 'POST' ? jsonResponse(demoRun()) : jsonResponse([demoRow()])),
     ...overrides,
   }
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const match = Object.keys(routesByPath).find((path) => url.endsWith(path))
     if (!match) return jsonResponse({ error: { code: 'not_found', message: 'Not Found' } }, 404)
-    return routesByPath[match]!()
+    return routesByPath[match]!(init)
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock

@@ -36,9 +36,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="border-t border-navy-800 px-5 py-4 text-[11px] leading-relaxed text-slate-400">
-        Development build · v0.1.0
+        For analysis only.
         <br />
-        Decision support only. Requires expert review.
+        Not a guaranteed payout.
       </div>
     </div>
   )
@@ -48,7 +48,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar({ open, onClose }: SidebarProps) {
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-navy-900 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-navy-900 lg:block print:hidden">
         <SidebarContent />
       </aside>
 

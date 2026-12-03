@@ -11,8 +11,8 @@ export function WorkedExamplePage() {
   return (
     <>
       <PageHeader
-        title="Worked Example"
-        description="A small made-up case, solved by the real risk engine. See what the five risk questions mean, then change the inputs and watch the answers change."
+        title="How it works"
+        description="A small example, solved step by step. Change the inputs and watch the answers change."
       />
       {example.status === 'loading' && (
         <Card>
@@ -20,7 +20,7 @@ export function WorkedExamplePage() {
         </Card>
       )}
       {example.status === 'error' && (
-        <ErrorState error={example.error} title="Could not load the worked example" onRetry={example.reload} />
+        <ErrorState error={example.error} title="Could not load the example" onRetry={example.reload} />
       )}
       {example.status === 'success' && <ExampleWorkspace example={example.data} />}
     </>

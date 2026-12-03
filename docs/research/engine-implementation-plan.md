@@ -370,7 +370,7 @@ E1 to E10 correspond to roadmap Phase 0a plus the sampler steps 1.2 to 1.4. E11 
 
 ## 7. Design rules for every component [PROPOSED]
 
-1. **No ADB values in code.** Official parameters live only in configuration files that cite their source (CLAUDE.md).
+1. **No ADB values in code.** Official parameters live only in configuration files that cite their source (PROJECT_RULES.md).
 2. **Pure functions where possible.** C3, C4 and C9 have no randomness and no hidden state.
 3. **Randomness only through passed-in generators.** No global random state.
 4. **Every evaluation of `p(x)` goes through `QueryCounter`.**

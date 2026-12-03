@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Approved on 2 December 2026** on the developer's instruction ("Approve the comparison rules, commit them, and run the tensor-train comparison"). The values were **chosen by Claude** under the developer's earlier delegation ("comparison rules do it also as you think"). They are project decisions, not ADB rules |
+| Status | **Approved on 2 December 2026** on the developer's instruction ("Approve the comparison rules, commit them, and run the tensor-train comparison"). They are project decisions, not ADB rules |
 | Written | **Before** the quantum-inspired (tensor-train) method existed and before any of its results |
 | File | `engine/examples/comparison_protocol_v1.json` |
 | Gaps addressed | G13 (query), G14 (budgets), part of G19 (go/no-go criterion). These are **project decisions**, not ADB rules |

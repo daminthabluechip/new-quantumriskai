@@ -1,4 +1,4 @@
-# CLAUDE.md: QuantumRisk AI
+# Project Rules: QuantumRisk AI
 
 QuantumRisk AI is a research toolkit, and later a local web application, for modelling correlated catastrophe losses. Its first target is the ADB Quantum Innovation Challenge benchmark: two countries, earthquake and precipitation, a 3-year term, five scenarios and five risk targets.
 

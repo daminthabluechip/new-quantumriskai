@@ -4,7 +4,7 @@
 |---|---|
 | Status | Written 2 December 2026. The developer asked for the method to be built; the choices below were **not separately approved** |
 | Roadmap | 0c.1 (tensor train of a synthetic model) and the method part of 1.8. **0a.2 (library validation) was skipped** |
-| Requirements | Specification §5.2 to §5.4; [mathematical requirements](mathematical-requirements.md) §7; `CLAUDE.md` |
+| Requirements | Specification §5.2 to §5.4; [mathematical requirements](mathematical-requirements.md) §7; `PROJECT_RULES.md` |
 | Comparison rules | [comparison-rules-v1.md](comparison-rules-v1.md), written **before** this method existed |
 | Test plan | [../testing/tensor-train-test-plan.md](../testing/tensor-train-test-plan.md) |
 

@@ -8,12 +8,12 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/', label: 'Dashboard', icon: DashboardIcon },
-  { path: '/example', label: 'Worked Example', icon: BookIcon },
-  { path: '/data', label: 'Data Management', icon: DatabaseIcon },
-  { path: '/scenarios', label: 'Scenario Configuration', icon: SlidersIcon },
-  { path: '/simulation', label: 'Simulation Center', icon: CpuIcon },
-  { path: '/results', label: 'Results & Comparison', icon: ChartIcon },
-  { path: '/experiments', label: 'Experiment History', icon: HistoryIcon },
+  { path: '/', label: 'Home', icon: DashboardIcon },
+  { path: '/example', label: 'How it works', icon: BookIcon },
+  { path: '/data', label: 'Data', icon: DatabaseIcon },
+  { path: '/scenarios', label: 'Scenarios', icon: SlidersIcon },
+  { path: '/simulation', label: 'Run a test', icon: CpuIcon },
+  { path: '/results', label: 'Results', icon: ChartIcon },
+  { path: '/experiments', label: 'Past runs', icon: HistoryIcon },
   { path: '/reports', label: 'Reports', icon: ReportIcon },
 ]

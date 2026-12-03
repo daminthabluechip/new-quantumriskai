@@ -8,7 +8,7 @@ Folders are created only when the roadmap step that needs them begins. No empty 
 
 ```text
 new-quantumriskai/
-├── CLAUDE.md                         # project rules for development
+├── PROJECT_RULES.md                         # project rules for development
 ├── README.md                         # created in the first coding step
 ├── .gitignore                        # restricted data, secrets, run outputs, envs
 ├── .env.example                      # documented local settings (Phase 2)

@@ -49,6 +49,14 @@ ASSUMPTIONS = [
 ]
 
 
+def target_labels() -> dict[str, dict]:
+    """Code, name, definition and kind of each risk target, from the engine's own definitions."""
+    return {
+        d.target.value: {"code": d.code, "name": d.name, "definition": d.definition, "quantity": d.quantity.value}
+        for d in TARGET_DEFINITIONS
+    }
+
+
 def engine_available() -> bool:
     return True  # the import above succeeded, or this module could not be loaded
 

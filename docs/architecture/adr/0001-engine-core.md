@@ -101,4 +101,4 @@ No ADB parameters are available, and none are needed for this step.
 
 - Later components get exact money, validated probabilities, reproducible streams and counted evaluations by construction.
 - Two things remain undecided and are therefore not encoded: the definition of a query (MI-42) and the ADB money unit (MI-21). The counter and money types work with any eventual choice.
-- ruff and mypy (CLAUDE.md) are not installed, so the code has **not** been checked by them. All functions carry type hints.
+- ruff and mypy (PROJECT_RULES.md) are not installed, so the code has **not** been checked by them. All functions carry type hints.

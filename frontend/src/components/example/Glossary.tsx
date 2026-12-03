@@ -3,10 +3,10 @@ const TERMS: { term: string; meaning: string }[] = [
   { term: 'Unit', meaning: 'The counting step used for amounts. Here it is a test unit, not real money.' },
   { term: 'Chance', meaning: 'How likely something is, written as a percentage. 1% means about 1 time in 100.' },
   { term: 'Total loss', meaning: 'What the two bonds lose added together.' },
-  { term: 'The line (threshold, T)', meaning: 'A level of total loss that you choose to watch. Two of the answers depend on it.' },
-  { term: 'Final answer', meaning: 'Every possible outcome was listed, so the engine can give one exact number.' },
-  { term: 'Only a range', meaning: 'Some chances are not listed, so the engine can only say the answer lies between two numbers. It never guesses.' },
-  { term: 'Made-up (synthetic)', meaning: 'Invented for teaching. It does not describe any real place or contract.' },
+  { term: 'The line (threshold)', meaning: 'A level of total loss that you choose to watch. Two of the answers depend on it.' },
+  { term: 'Final answer', meaning: 'Every possible outcome was listed, so one exact number can be given.' },
+  { term: 'Only a range', meaning: 'Some chances are not listed, so the answer can only be given as a range between two numbers. Nothing is guessed.' },
+  { term: 'Sample data', meaning: 'Invented for teaching. It does not describe any real place or contract.' },
 ]
 
 export function Glossary() {
