@@ -1,0 +1,14 @@
+# Nothing private or machine-specific goes into the image.
+.git
+.env
+.env.*
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+var
+benchmarks
+docs
+**/*.pdf
+**/*.docx

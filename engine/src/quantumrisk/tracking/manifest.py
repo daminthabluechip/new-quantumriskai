@@ -52,7 +52,8 @@ REQUIRED = (
 SINCE_VERSION_2 = ("cost.training.model_access", "cost.inference.model_access")
 # These must be present but may be null.
 NULLABLE = ("identity.parent_experiment", "code.lock_file", "method.budget", "randomness.root_seed",
-            "randomness.bit_generator")
+            "randomness.bit_generator",
+            "hardware.physical_cores", "hardware.total_memory_bytes")  # not every system reports these
 
 
 def run_worker(specification: dict, timeout: float = DEFAULT_TIMEOUT_SECONDS) -> dict:

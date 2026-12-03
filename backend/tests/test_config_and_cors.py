@@ -36,7 +36,7 @@ def test_settings_read_from_environment(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_settings_reject_unknown_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("QRAI_ENVIRONMENT", "production")
+    monkeypatch.setenv("QRAI_ENVIRONMENT", "staging")
     with pytest.raises(ValueError):
         Settings(_env_file=None)  # type: ignore[call-arg]
 

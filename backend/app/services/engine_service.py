@@ -37,6 +37,8 @@ from app.schemas.engine import (  # noqa: E402
     TargetResultOut,
 )
 
+# The engine works on a full first-by-second grid, so its size is limited (a small server has little memory).
+MAX_GRID_CELLS = 250_000
 USE_LABEL = "Decision support only. Not a guaranteed payout."
 BOUNDS_NOTE = (
     "Lower and upper are truncation bounds from probability that the distribution does not list. "
@@ -70,6 +72,11 @@ def _build(request: EvaluateRequest) -> tuple[LossDistribution, BondPair, Money 
     bonds = BondPair(*(Bond(b.name, Money(b.principal, unit)) for b in request.bonds))
     first = sorted({c.first_loss for c in request.cells})
     second = sorted({c.second_loss for c in request.cells})
+    if len(first) * len(second) > MAX_GRID_CELLS:
+        raise _invalid(
+            f"too many different loss amounts: {len(first)} for the first bond times {len(second)} for the second "
+            f"is more than {MAX_GRID_CELLS}"
+        )
     table = np.zeros((len(first), len(second)))
     seen: set[tuple[int, int]] = set()
     for cell in request.cells:

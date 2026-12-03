@@ -30,10 +30,12 @@ class Settings(BaseSettings):
     app_name: str = "QuantumRisk AI API"
     app_version: str = __version__
     api_version: str = "v1"
-    environment: Literal["development", "test"] = "development"
+    environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # Where demonstration runs are recorded (git-ignored). Synthetic data only.
     demo_runs_dir: Path = REPO_ROOT / "var" / "demo-runs"
+    # Folder holding the built frontend. Set only where one service serves both (see Dockerfile).
+    static_dir: Path | None = None
     # Comma-separated list of origins allowed to call the API from a browser.
     cors_origins: str = Field(default="http://localhost:5173,http://127.0.0.1:5173")
 

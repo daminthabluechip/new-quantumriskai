@@ -33,7 +33,7 @@ This repository contains the **application foundation and ten engine steps: core
 
 Charts and tables marked **DEMO DATA** contain demonstration data only: illustrative placeholder values in arbitrary units. They are not ADB benchmark results and are not produced by any algorithm.
 
-Local development only. Nothing is deployed.
+Built for local development. A public demonstration can be hosted from the `Dockerfile` (see "Public demonstration on Render").
 
 ## Repository layout
 
@@ -211,3 +211,20 @@ Every response carries an `X-Request-ID` header matching `request_id`. Unexpecte
 ## Documentation
 
 Start with [docs/requirements.md](docs/requirements.md), then [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md) and [docs/development/implementation-roadmap.md](docs/development/implementation-roadmap.md).
+
+## Public demonstration on Render
+
+`Dockerfile` and `render.yaml` describe one free web service that serves both the API and the pages.
+
+1. Push the code to GitHub.
+2. In the Render dashboard choose **New > Blueprint**, connect the repository and apply `render.yaml`.
+3. When the build finishes, open the service address.
+
+Limits of this setup:
+
+- The address is public and has no login. Enter sample numbers only.
+- A free service sleeps after 15 minutes without visitors; the next visit can take about a minute.
+- Saved test runs are lost whenever the service restarts or sleeps.
+- The server is very small, so it offers fewer samples and repeats than a local run and runs one test at a time.
+- Run records name a snapshot commit made inside the image, not the GitHub commit.
+- Deploys are manual (`autoDeployTrigger: off`): use **Manual Deploy** after pushing a change.

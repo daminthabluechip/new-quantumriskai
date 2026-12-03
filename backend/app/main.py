@@ -8,10 +8,11 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1.router import api_router
+from app.api.v1.router import build_api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.core.static import serve_frontend
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -43,7 +44,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     register_error_handlers(app)
-    app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(build_api_router(include_catalog=settings.environment != "production"), prefix=settings.api_prefix)
+    if settings.static_dir is not None:
+        serve_frontend(app, settings.static_dir)  # last, so it never hides an API route
     app.state.settings = settings
     return app
 

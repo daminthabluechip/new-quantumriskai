@@ -95,6 +95,49 @@ def test_an_empty_required_field_fails_the_check(recorded, name: str, tmp_path: 
         records.load_manifest(rewrite(recorded["monte_carlo"], data, tmp_path, recompute=True))
 
 
+# ---------- hardware on Linux (simulated; the readers are plain file and system calls) ----------
+
+TWO_CORES_FOUR_THREADS = "\n\n".join(
+    f"processor\t: {n}\nmodel name\t: Test CPU 1.0\nphysical id\t: 0\ncore id\t\t: {n % 2}" for n in range(4)
+) + "\n"
+
+
+def test_linux_cores_and_cpu_name_come_from_cpuinfo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "cpuinfo").write_text(TWO_CORES_FOUR_THREADS, encoding="utf-8")
+    monkeypatch.setattr(environment, "CPUINFO", tmp_path / "cpuinfo")
+    monkeypatch.setattr(environment.sys, "platform", "linux")
+    assert environment._physical_cores() == 2
+    assert environment._cpu_name() == "Test CPU 1.0"
+
+
+def test_linux_cores_are_unknown_when_not_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "cpuinfo").write_text("processor\t: 0\n", encoding="utf-8")
+    monkeypatch.setattr(environment, "CPUINFO", tmp_path / "cpuinfo")
+    assert environment._linux_physical_cores() is None
+    monkeypatch.setattr(environment, "CPUINFO", tmp_path / "absent")
+    assert environment._linux_physical_cores() is None
+
+
+def test_linux_memory_comes_from_sysconf(monkeypatch: pytest.MonkeyPatch) -> None:
+    values = {"SC_PAGE_SIZE": 4096, "SC_PHYS_PAGES": 1000}
+    monkeypatch.setattr(environment.sys, "platform", "linux")
+    monkeypatch.setattr(environment.os, "sysconf", values.__getitem__, raising=False)
+    assert environment._total_memory_bytes() == 4_096_000
+
+    def unsupported(name: str) -> int:
+        raise ValueError(name)
+
+    monkeypatch.setattr(environment.os, "sysconf", unsupported, raising=False)
+    assert environment._total_memory_bytes() is None
+
+
+@pytest.mark.parametrize("name", ["physical_cores", "total_memory_bytes"])
+def test_a_hardware_value_the_system_does_not_report_may_be_null(recorded, name: str) -> None:
+    data = read(recorded["monte_carlo"])
+    data["hardware"][name] = None
+    records.check_complete(data)
+
+
 # ---------- code identity ----------
 
 def git(repository: Path, *arguments: str) -> str:

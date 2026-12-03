@@ -18,6 +18,7 @@ from quantumrisk.core import EngineValidationError
 SOURCE_ROOT = Path(__file__).resolve().parents[2]  # engine/src
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 REQUIREMENT_FILES = ("backend/requirements.txt", "backend/requirements-dev.txt")
+CPUINFO = Path("/proc/cpuinfo")  # Linux only
 THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
 
 
@@ -88,12 +89,34 @@ def _cpu_name() -> str:
 
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
             return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+    for block in _cpuinfo_blocks():
+        if block.get("model name"):
+            return block["model name"]
     return platform.processor() or "unknown"
+
+
+def _cpuinfo_blocks() -> list[dict[str, str]]:
+    """One dictionary per processor listed by Linux; empty where the file cannot be read."""
+    try:
+        text = CPUINFO.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    blocks = []
+    for part in text.split("\n\n"):
+        pairs = (line.split(":", 1) for line in part.splitlines() if ":" in line)
+        blocks.append({key.strip(): value.strip() for key, value in pairs})
+    return blocks
+
+
+def _linux_physical_cores() -> int | None:
+    """Distinct (package, core) pairs, or None where Linux does not say."""
+    cores = {(b["physical id"], b["core id"]) for b in _cpuinfo_blocks() if "physical id" in b and "core id" in b}
+    return len(cores) or None
 
 
 def _physical_cores() -> int | None:
     if sys.platform != "win32":
-        return None
+        return _linux_physical_cores()
     import ctypes
     from ctypes import wintypes
 
@@ -112,9 +135,18 @@ def _physical_cores() -> int | None:
     return cores
 
 
+def _sysconf_memory_bytes() -> int | None:
+    """Memory of the machine (inside a container: of the host, not the container limit)."""
+    try:
+        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (AttributeError, OSError, ValueError):
+        return None
+    return total if total > 0 else None
+
+
 def _total_memory_bytes() -> int | None:
     if sys.platform != "win32":
-        return None
+        return _sysconf_memory_bytes()
     import ctypes
 
     class Status(ctypes.Structure):

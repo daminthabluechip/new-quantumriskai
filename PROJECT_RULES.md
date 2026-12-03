@@ -23,7 +23,7 @@ If these conflict, the higher one wins. Record the conflict in the gap register.
 - **Official parameters live only in config files** under `benchmarks/adb/`, each citing its source section. They never appear as constants in code.
 - **Mathematical correctness before appearance.** Do not work on the UI while engine tests fail.
 - **No quantum advantage claim** without measured evidence against tuned classical baselines, with all construction and state-preparation costs counted [PDF §5.4].
-- **No deployment.** Local development only.
+- **No deployment by the assistant.** On 2026-12-04 the developer asked for the project to be prepared for a free public demonstration on Render (synthetic data only). The developer does the deploying.
 - **Work incrementally.** Implement one approved roadmap increment at a time. Never generate the whole application at once. Wait for approval before starting the next increment.
 
 ## Architecture conventions

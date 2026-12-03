@@ -6,6 +6,7 @@ This module describes and forwards; it holds no risk mathematics. The engine rec
 """
 
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -45,20 +46,34 @@ NOT_INCLUDED = [
 ]
 
 
+# A public deployment runs on a very small server, so it offers less work and keeps a limited number of records.
+PUBLIC_BUDGETS = [4096, 16384]
+PUBLIC_REPLICATES_MAX = 10
+PUBLIC_STORED_RUNS = 50
+_run_lock = threading.Lock()  # one run at a time
+
+
+def _limits(public: bool) -> tuple[list[int], int]:
+    if public:
+        return PUBLIC_BUDGETS, PUBLIC_REPLICATES_MAX
+    return CONFIG["budgets"], CONFIG["replicates"]["max"]
+
+
 def _unit_text() -> str:
     return f"{SCENARIO['unit']['value']} {SCENARIO['unit']['currency']}"
 
 
-def model_description() -> DemoModelOut:
+def model_description(public: bool = False) -> DemoModelOut:
     model = SCENARIO["model"]
+    budgets, replicates_max = _limits(public)
     return DemoModelOut(
         title=CONFIG["title"], description=CONFIG["description"], synthetic=CONFIG["synthetic"], unit=_unit_text(),
         bonds=SCENARIO["bonds"], threshold=SCENARIO["threshold"], term_years=model["term_years"],
         exposures=len(model["payouts"]), exposure_levels=CONFIG["levels"]["payouts"], loss_caps=model["caps"],
         regimes=[RegimeOut(**r) for r in CONFIG["regimes"]],
         methods=[MethodOut(key=k, label=v["label"], plain=v["plain"], kind=v["kind"]) for k, v in METHODS.items()],
-        budgets=CONFIG["budgets"], replicates_min=CONFIG["replicates"]["min"],
-        replicates_max=CONFIG["replicates"]["max"], replicates_default=CONFIG["replicates"]["default"],
+        budgets=budgets, replicates_min=CONFIG["replicates"]["min"],
+        replicates_max=replicates_max, replicates_default=CONFIG["replicates"]["default"],
         default_seed=CONFIG["default_seed"], not_included=NOT_INCLUDED,
     )
 
@@ -111,12 +126,27 @@ def _to_out(summary: dict) -> RunSummaryOut:
     )
 
 
-def start_run(request: RunRequest, runs_directory: Path) -> RunSummaryOut:
-    """Run a method on the demo model, record it and summarise it. Raises ``AppError`` (422) if it cannot run."""
-    if request.samples not in CONFIG["budgets"]:
-        raise AppError(422, "invalid_demo_run", f"samples must be one of {CONFIG['budgets']}")
-    if not CONFIG["replicates"]["min"] <= request.replicates <= CONFIG["replicates"]["max"]:
+def start_run(request: RunRequest, runs_directory: Path, public: bool = False) -> RunSummaryOut:
+    """Run a method on the demo model, record it and summarise it.
+
+    Raises ``AppError``: 422 if it cannot run, 429 if another run is in progress or no more runs can be stored.
+    """
+    budgets, replicates_max = _limits(public)
+    if request.samples not in budgets:
+        raise AppError(422, "invalid_demo_run", f"samples must be one of {budgets}")
+    if not CONFIG["replicates"]["min"] <= request.replicates <= replicates_max:
         raise AppError(422, "invalid_demo_run", "replicates are outside the range the demo offers")
+    if not _run_lock.acquire(blocking=False):
+        raise AppError(429, "demo_busy", "Another test is running. Please try again in a minute.")
+    try:
+        if public and len(list_runs(runs_directory)) >= PUBLIC_STORED_RUNS:
+            raise AppError(429, "demo_full", "This server cannot store more tests until it restarts.")
+        return _record(request, runs_directory)
+    finally:
+        _run_lock.release()
+
+
+def _record(request: RunRequest, runs_directory: Path) -> RunSummaryOut:
     method = METHODS[request.method]
     try:
         run_id = record_demo_run(

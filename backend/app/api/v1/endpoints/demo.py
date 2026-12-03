@@ -8,8 +8,8 @@ router = APIRouter(prefix="/demo")
 
 
 @router.get("/model", response_model=DemoModelOut, summary="The made-up demonstration model and the methods on offer")
-def get_model() -> DemoModelOut:
-    return demo_service.model_description()
+def get_model(settings: SettingsDep) -> DemoModelOut:
+    return demo_service.model_description(public=settings.environment == "production")
 
 
 @router.get("/reference", response_model=ReferenceOut, summary="The exact answers for the demonstration model")
@@ -19,7 +19,7 @@ def get_reference(settings: SettingsDep) -> ReferenceOut:
 
 @router.post("/runs", response_model=RunSummaryOut, summary="Run a method on the demonstration model and record it")
 def post_run(request: RunRequest, settings: SettingsDep) -> RunSummaryOut:
-    return demo_service.start_run(request, settings.demo_runs_dir)
+    return demo_service.start_run(request, settings.demo_runs_dir, public=settings.environment == "production")
 
 
 @router.get("/runs", response_model=list[RunRowOut], summary="Recorded demonstration runs, newest first")
